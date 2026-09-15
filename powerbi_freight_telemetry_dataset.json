@@ -1,0 +1,101 @@
+{
+  "project": "FreightBuddy - Indian Railways FOIS Analytics",
+  "data_model": "Power BI Desktop Ready FOIS Telemetry Dataset",
+  "generated_at": "2026-08-05T23:31:00Z",
+  "kpis": {
+    "turnaround_time_hours": 18.5,
+    "corridor_speed_index_kmph": 72.8,
+    "ohe_power_reliability_pct": 98.6,
+    "avg_yard_dwell_minutes": 38.4,
+    "total_freight_revenue_cr": 142.8
+  },
+  "tables": {
+    "RakeTelemetry": [
+      {
+        "rake_number": "BOXNHL/31405",
+        "loco_type": "WAG-9H Twin (#31405/#31406)",
+        "wagon_type": "59 BOXNHL Open Coal Rake",
+        "commodity": "Thermal Coal",
+        "shipper_name": "NTPC Power Grid Energy Corp",
+        "origin_yard": "Pt. Deen Dayal Upadhyaya Yard (DDU)",
+        "destination_yard": "NTPC Dadri Thermal Power Plant Yard",
+        "corridor": "Eastern Dedicated Freight Corridor (DDU–Kanpur–Dadri)",
+        "current_station": "CNB",
+        "speed_kmph": 0.0,
+        "progress_pct": 48.2,
+        "status": "Critical",
+        "delay_minutes": 135,
+        "halt_reason_category": "Operating",
+        "capacity_tonnes": 3850.0
+      },
+      {
+        "rake_number": "BCNA/28109",
+        "loco_type": "WAG-7 Heavy Freight (#27450)",
+        "wagon_type": "42 BCNA Covered Cement Rake",
+        "commodity": "Portland Cement",
+        "shipper_name": "UltraTech Cement Ltd. (Gujarat Works)",
+        "origin_yard": "Vadodara Bulk Terminal Yard",
+        "destination_yard": "Rewari Goods Shed",
+        "corridor": "Western Dedicated Freight Corridor (JNPT–Dadri)",
+        "current_station": "BRC",
+        "speed_kmph": 0.0,
+        "progress_pct": 38.5,
+        "status": "Delayed",
+        "delay_minutes": 45,
+        "halt_reason_category": "Operating",
+        "capacity_tonnes": 2600.0
+      },
+      {
+        "rake_number": "BLCA/60012",
+        "loco_type": "WAG-12B High-Horsepower Elec (#60012)",
+        "wagon_type": "90 BLCA Double-Stack Container Rake",
+        "commodity": "CONCOR EXIM Containers",
+        "shipper_name": "CONCOR Container Freight Express",
+        "origin_yard": "JNPT Gateway Terminal Yard",
+        "destination_yard": "Dadri ICD Freight Terminal",
+        "corridor": "Western Dedicated Freight Corridor (JNPT–Dadri)",
+        "current_station": "RE",
+        "speed_kmph": 78.5,
+        "progress_pct": 82.0,
+        "status": "On Time",
+        "delay_minutes": 0,
+        "halt_reason_category": "None",
+        "capacity_tonnes": 4200.0
+      },
+      {
+        "rake_number": "BTPN/32104",
+        "loco_type": "WAG-9 (#32104)",
+        "wagon_type": "50 BTPN Petroleum Tanker Rake",
+        "commodity": "High Speed Diesel (HSD)",
+        "shipper_name": "Indian Oil Corporation Ltd. (IOCL)",
+        "origin_yard": "IOCL Koyali Refinery Freight Yard",
+        "destination_yard": "Surat Industrial Oil Terminal",
+        "corridor": "Western Dedicated Freight Corridor (JNPT–Dadri)",
+        "current_station": "ST",
+        "speed_kmph": 65.0,
+        "progress_pct": 21.0,
+        "status": "On Time",
+        "delay_minutes": 0,
+        "halt_reason_category": "None",
+        "capacity_tonnes": 3100.0
+      },
+      {
+        "rake_number": "BCNHL/29014",
+        "loco_type": "WAG-7 (#29014)",
+        "wagon_type": "58 BCNHL Covered Grain Rake",
+        "commodity": "FCI Foodgrain Wheat",
+        "shipper_name": "Food Corporation of India (FCI)",
+        "origin_yard": "Kanpur Central Goods Shed",
+        "destination_yard": "Ahmedabad FCI Silo Depot",
+        "corridor": "Western Dedicated Freight Corridor (JNPT–Dadri)",
+        "current_station": "ADI",
+        "speed_kmph": 72.0,
+        "progress_pct": 49.0,
+        "status": "On Time",
+        "delay_minutes": 0,
+        "halt_reason_category": "None",
+        "capacity_tonnes": 3400.0
+      }
+    ]
+  }
+}

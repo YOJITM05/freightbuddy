@@ -1,0 +1,1 @@
+# FreightBuddy FastAPI Application Package

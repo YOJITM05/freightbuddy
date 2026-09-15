@@ -1,0 +1,107 @@
+# 🚂 FreightBuddy — Real-Time Goods Train Intelligence System for Indian Railways
+
+> **An Intelligent Operations Information & Real-Time GIS Telemetry Platform for Dedicated Freight Corridors (WDFC & EDFC).**
+
+---
+
+## 📌 Executive Overview
+
+**FreightBuddy** is an end-to-end freight telemetry and machine-learning operations engine built for Indian Railways Dedicated Freight Corridors (Western DFC & Eastern DFC). It addresses critical operational bottlenecks in freight movement by offering real-time continuous GIS polyline tracking, automated halt logging, dual-role notifications (Control Room vs. Shippers), and ML-based dynamic ETA predictions.
+
+---
+
+## ✨ Key Features
+
+- 🛰️ **Smooth Real-Time GIS Telemetry Tracking**:
+  - Continuous mathematical polyline spatial interpolation along Indian Railways junction coordinates.
+  - CSS gliding marker transitions running on a 2.5-second telemetry tick cadence.
+  - Interactive Leaflet map rendering 7 authentic Indian Railways freight rakes across WDFC & EDFC.
+
+- 📦 **7 Authentic Indian Railways Freight Dataset**:
+  - `BOXNHL/31405`: NTPC Thermal Coal Heavy Haul (EDFC)
+  - `BCNA/28109`: UltraTech Cement Rake (WDFC)
+  - `BLCA/60012`: Double-Stack CONCOR Container Express (WDFC)
+  - `BTPN/32104`: IOCL POL Petroleum Tanker Rake (WDFC)
+  - `BCNHL/29014`: FCI Foodgrain Wheat Special Rake (WDFC)
+  - `RORO/70018`: Mahindra Logistics Roll-On Roll-Off Truck Rake (WDFC)
+  - `BOBYN/44102`: Tata Steel Iron Ore Hopper Rake (EDFC)
+
+- 🔔 **Dual-Role Notification & Alert System**:
+  - **Control Room Controllers (`control@freightbuddy.com`)**: Operational alerts focusing on dispatch, section congestion, signal/power trippings, and control actions.
+  - **Freight Customers (`customer@freightbuddy.com`)**: Cargo-centric alerts focusing on rake location, commodity tracking, revised ETA, and delay impacts.
+
+- 🧠 **Machine Learning ETA Predictor**:
+  - Real-time delay prediction based on distance ratio, historical halt duration, and corridor congestion metrics.
+
+- 🧪 **Automated Testing Suite**:
+  - Comprehensive Pytest test coverage verifying notification filtering, halt injection, simulation ticks, and continuous spatial coordinate bounds.
+
+---
+
+## 🛠️ Technology Stack
+
+| Component | Technology |
+| :--- | :--- |
+| **Backend Framework** | Python 3.13 / FastAPI / Uvicorn |
+| **Database & ORM** | SQLite3 / SQLAlchemy |
+| **Machine Learning** | Scikit-Learn / NumPy / Pandas |
+| **Frontend Framework** | React 18 / TypeScript / Vite |
+| **GIS & Mapping** | Leaflet / React-Leaflet / Tailwind CSS |
+| **Testing Suite** | Pytest / FastAPI TestClient |
+
+---
+
+## 🚀 Quick Start Guide
+
+### 1. Prerequisites
+- Python 3.10+
+- Node.js 18+ and `npm`
+
+### 2. Backend Setup
+```bash
+# Navigate to backend directory
+cd backend
+
+# Install Python dependencies
+pip install -r requirements.txt
+
+# Seed authentic 7-train dataset & users
+python seed.py
+
+# Run FastAPI backend server
+python -m uvicorn main:app --reload --port 8000
+```
+
+### 3. Frontend Setup
+```bash
+# Open a new terminal and navigate to frontend directory
+cd frontend
+
+# Install Node dependencies
+npm install
+
+# Run Vite development server
+npm run dev
+```
+
+### 4. Running Automated Tests
+```bash
+cd backend
+python -m pytest tests/
+```
+
+---
+
+## 👤 Pre-configured Test Accounts
+
+| Role | Email | Password | Access Level |
+| :--- | :--- | :--- | :--- |
+| **Control Room Controller** | `control@freightbuddy.com` | `password123` | Operational Control & Full Fleet GIS Telemetry |
+| **Freight Customer (Shipper)** | `customer@freightbuddy.com` | `password123` | Customer-Specific Consignments & ETA Alerts |
+| **CONCOR Freight Dispatch** | `concor@freightbuddy.com` | `password123` | EXIM Container Fleet Tracking |
+| **FOIS Administrator** | `admin@freightbuddy.com` | `password123` | System Administration & Config |
+
+---
+
+## 📄 License & Academic Attribution
+Developed as part of the Information Technology Academic Project (Semester V). All rights reserved.

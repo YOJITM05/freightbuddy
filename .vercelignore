@@ -1,0 +1,29 @@
+# Ignore media files (video recordings, PPTX presentations, Word docs, Excel sheets)
+*.mp4
+*.pptx
+*.docx
+*.xlsx
+*.db
+*.png
+*.jpg
+*.jpeg
+
+# Ignore extracted doc text & documentation folders
+extracted_all_docs.txt
+module5_doc_extracted.txt
+extracted_code_blocks/
+project_documentation/
+modules/
+
+# Dependencies & build cache
+node_modules/
+frontend/node_modules/
+backend/__pycache__/
+__pycache__/
+.venv/
+venv/
+env/
+.pytest_cache/
+.vercel/
+.claude/
+.poolside/
