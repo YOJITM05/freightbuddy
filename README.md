@@ -31,10 +31,10 @@
   - **Freight Customers (`customer@freightbuddy.com`)**: Cargo-centric alerts focusing on rake location, commodity tracking, revised ETA, and delay impacts.
 
 - 🧠 **Machine Learning ETA Predictor**:
-  - Real-time delay prediction based on distance ratio, historical halt duration, and corridor congestion metrics.
+  - Random-forest delay prediction (100 trees) from distance remaining, current speed, scheduled duration, cumulative halt delay, rake weight, loco power, congestion and weather. Trained on synthetic data: see "Machine-learning evaluation" below before reading the score.
 
 - 🧪 **Automated Testing Suite**:
-  - Comprehensive Pytest test coverage verifying notification filtering, halt injection, simulation ticks, and continuous spatial coordinate bounds.
+  - 8 Pytest tests covering notification filtering, halt injection, simulation ticks, and continuous spatial coordinate bounds.
 
 ---
 
@@ -48,6 +48,19 @@
 | **Frontend Framework** | React 18 / TypeScript / Vite |
 | **GIS & Mapping** | Leaflet / React-Leaflet / Tailwind CSS |
 | **Testing Suite** | Pytest / FastAPI TestClient |
+
+---
+
+## 🧪 Machine-learning evaluation (read this)
+
+- The model is trained on **12,000 synthetically generated records** (`backend/app/ml/train_eta_model.py`, seed 42), split 80/20.
+- Saved metadata (`backend/app/ml/model_metadata.json`): R-squared 0.9984, MAE 10.15 minutes, RMSE 15.42 minutes, on the held-out synthetic split.
+- Speed and distance carry about 99% of the feature importance, and the target is generated from those same features plus noise. The model has recovered the generating formula; the score says little about accuracy on real freight data.
+- Not done yet: a baseline model (median or linear regression), a time-based split, error analysis, and evaluation on real data.
+
+## 📦 Deployment status
+
+The repository includes a Vercel serverless configuration (`vercel.json`, `api/index.py`). A public demo is not deployed at the moment; run it locally with the steps below.
 
 ---
 
