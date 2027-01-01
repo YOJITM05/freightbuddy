@@ -21,7 +21,7 @@ export const CorridorStrip: React.FC<Props> = ({ route, trains, onPick }) => {
           const at = (s.cumulative_km / total) * 100;
           const last = i === route.stations.length - 1;
           // On a phone, leave out a name that would touch its neighbour.
-          const tight = !last && (at - lastShown < 30 || 100 - at < 30);
+          const tight = !last && (at - lastShown < 35 || 100 - at < 25);
           if (!tight) lastShown = at;
           const crowded = !last && at - lastWide < 6;
           if (!crowded) lastWide = at;

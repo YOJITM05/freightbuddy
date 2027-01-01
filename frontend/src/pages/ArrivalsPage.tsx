@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Arrivals, ArrivalTrain, askWhatIf, Conditions, fetchArrivals, WhatIf } from '../api/arrivals';
 import { ModelDialog } from '../components/ModelDialog';
-import { clock, describe, duration, parseTime } from '../lib/format';
+import { both, clock, describe, duration, parseTime } from '../lib/format';
 import { Band, Loading, Problem } from '../ui/Band';
 import './arrivals.css';
 
@@ -10,13 +10,6 @@ const HOUR = 3_600_000;
 const ms = (iso: string) => parseTime(iso).getTime();
 const css = (vars: Record<string, string | number>) => vars as React.CSSProperties;
 const change = (minutes: number) => (minutes < 0 ? `${duration(-minutes)} made up` : `${duration(minutes)} lost`);
-
-/** "2:46 am and 5:50 am, tomorrow": the day is said once when both share it. */
-const both = (a: string, b: string) => {
-  const [first, ...day] = clock(a).split(', ');
-  const second = clock(b);
-  return `${day.join(', ') === second.split(', ').slice(1).join(', ') ? first : clock(a)} and ${second}`;
-};
 
 /** One time line for every train, from now to the last likely arrival. */
 function useScale(trains: ArrivalTrain[]) {

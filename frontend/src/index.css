@@ -197,7 +197,7 @@ dt { font-size: .82rem; color: var(--soft); } dd { font-weight: 600; }
 @keyframes stamp { from { opacity: 0; transform: rotate(-6deg) scale(1.9); } }
 .slip ul { margin-top: 16px; border-top: 2px dashed rgba(12, 21, 53, .4); }
 .slip li { display: grid; grid-template-columns: 7em 1fr; gap: 0 12px; padding: 5px 0 3px; border-bottom: 1px dashed rgba(12, 21, 53, .25); }
-.slip li span { color: var(--paper-soft); } .slip li small { grid-column: 2; font-size: .82rem; color: var(--paper-soft); }
+.slip li b { min-width: 0; overflow-wrap: anywhere; } .slip li span { color: var(--paper-soft); } .slip li small { grid-column: 2; font-size: .82rem; color: var(--paper-soft); }
 .slip__total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin: 14px 0 0; padding-top: 12px; border-top: 3px double var(--paper-ink); font-weight: 700; }
 .slip__total strong { font-size: 1.5rem; letter-spacing: -.02em; }
 .slip__foot { margin: 10px 0 0; font-size: .8rem; color: var(--paper-soft); }
