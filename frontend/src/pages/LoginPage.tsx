@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { spot } from '../ui/motion';
 import { TrainArt } from '../ui/TrainArt';
+import { Hills } from '../ui/Hills';
 import { Brand } from '../ui/Brand';
 
 // Local development only. Online, the test passwords are private and must be typed in.
@@ -102,6 +103,7 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess }) => {
       </main>
 
       <div className={`scene${paused ? ' is-paused' : ''}`}>
+        <Hills />
         <div className="scene__poles" aria-hidden="true" />
         <div className="scene__run" aria-hidden="true">
           <TrainArt kinds={['coal', 'coal', 'tank', 'tank', 'covered', 'covered', 'hopper', 'truck', 'container', 'container']} moving={!paused} />

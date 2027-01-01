@@ -30,7 +30,7 @@ export type Tone = 'good' | 'late' | 'bad';
 export function describe(status: string, delayMinutes: number): { tone: Tone; label: string; stopped: boolean } {
   const key = status.toLowerCase();
   const stopped = key === 'halted', onTime = key === 'on time';
-  const tone: Tone = stopped || key === 'critical' ? 'bad' : onTime ? 'good' : 'late';
+  const tone: Tone = stopped ? 'bad' : onTime ? 'good' : 'late';
   const label = stopped ? 'Stopped' : onTime ? 'On time' : `${duration(delayMinutes)} late`;
   return { tone, label, stopped };
 }

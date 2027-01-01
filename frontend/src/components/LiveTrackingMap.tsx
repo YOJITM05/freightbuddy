@@ -1,122 +1,212 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { MapContainer, TileLayer, Polyline, Marker, Tooltip, useMap } from 'react-leaflet';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { MapContainer, TileLayer, GeoJSON, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { MapMarker, RoutePath } from '../types/tracking';
+import type { GeoJsonObject } from 'geojson';
+import { CloudFog, Maximize2 } from 'lucide-react';
+import india from '../map/india.geo.json';
+import { MapMarker } from '../types/tracking';
+import { Line, city } from '../map/line';
+import { LayerTrain, RailLayer, createRailLayer } from '../map/railLayer';
 import { describe } from '../lib/format';
 import { Choices, prefersStill } from '../ui/motion';
+import { WagonIcon, wagonKind } from '../ui/TrainArt';
+
+export interface MapTrain { marker: MapMarker; line: Line; km: number; dim: boolean }
 
 interface Props {
-  markers: MapMarker[];
-  routes: RoutePath[];
+  trains: MapTrain[];
+  lines: Line[];
   selectedId: number | null;
-  onSelect: (journeyId: number) => void;
+  stationCode: string | null;
+  foggy: Set<number>;
+  follow: boolean;
+  onSelect: (journeyId: number | null) => void;
+  onStation: (code: string | null) => void;
+  /** The person moved the map by hand. */
+  onDrag: () => void;
 }
 
-type MapMode = 'plain' | 'dark' | 'satellite';
+type MapMode = 'simple' | 'detailed' | 'satellite';
 
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
-const TILES: Record<MapMode, string[]> = {
-  plain: [`${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, `${ESRI}/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`],
-  dark: [`${ESRI}/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`, `${ESRI}/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`],
-  satellite: [`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, `${ESRI}/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}`],
+const tiles = (mode: MapMode, night: boolean): string[] => {
+  if (mode === 'simple') return [];
+  const names = mode === 'satellite' ? ['World_Imagery', 'Reference/World_Transportation'] : night ? ['Canvas/World_Dark_Gray_Base', 'Canvas/World_Dark_Gray_Reference'] : ['Canvas/World_Light_Gray_Base', 'Canvas/World_Light_Gray_Reference'];
+  return names.map((n) => `${ESRI}/${n}/MapServer/tile/{z}/{y}/{x}`);
 };
 
-const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const ON_ROUTE = new Set(['Maharashtra', 'Gujarat', 'Rajasthan', 'Haryana', 'Uttar Pradesh', 'Delhi']);
+const PLACES: [string, number, number, boolean?][] = [
+  ['Maharashtra', 19.5, 76], ['Gujarat', 22.5, 70.9], ['Rajasthan', 27, 72.4], ['Haryana', 29.6, 75.9], ['Uttar Pradesh', 28, 81],
+  ['Madhya Pradesh', 23.5, 78.3], ['Punjab', 30.9, 75.4], ['Bihar', 25.8, 85.6], ['Arabian Sea', 18.6, 69.6, true],
+];
 
-const trainIcon = (m: MapMarker, selected: boolean) => {
-  const d = describe(m.status, m.delay_minutes);
-  return L.divIcon({
-    className: `mtrain-wrap${d.stopped ? '' : ' mtrain-glide'}`,
-    iconSize: [44, 44],
-    iconAnchor: [22, 22],
-    html: `<div class="mtrain tone-${d.tone}${d.stopped ? ' is-stopped' : ''}${selected ? ' is-picked' : ''}">
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="currentColor"/><path d="M5.5 5.5h9v4h-9z" fill="var(--eye)"/><circle cx="6.5" cy="13" r="1.2" fill="var(--eye)"/><circle cx="13.5" cy="13" r="1.2" fill="var(--eye)"/></svg>
-      <b>${escapeHtml(m.rake_number)}</b></div>`,
-  });
+const textIcon = (cls: string, text: string) => {
+  const el = document.createElement('span');
+  el.textContent = text;
+  return L.divIcon({ className: cls, iconSize: [0, 0], html: el });
 };
 
-const stationIcon = (code: string) =>
-  L.divIcon({ className: 'mstop-wrap', iconSize: [12, 12], iconAnchor: [6, 6], html: `<i class="mstop"></i><span class="mstop__code">${escapeHtml(code)}</span>` });
+const Land = React.memo(() => (
+  <>
+    <GeoJSON data={india as unknown as GeoJsonObject} interactive={false} style={(f) => ({ className: `land${ON_ROUTE.has(f?.properties?.n) ? ' land--route' : ''}`, weight: 1 })} attribution='Outline: <a href="https://github.com/datameet/maps">DataMeet</a> (CC BY 4.0)' />
+    {PLACES.map(([name, lat, lng, sea]) => <Marker key={name} position={[lat, lng]} icon={textIcon(`place${sea ? ' place--sea' : ''}`, name)} interactive={false} keyboard={false} zIndexOffset={-2000} />)}
+  </>
+));
 
-/** Fits the lines once, moves to a train when it is chosen, and stops markers sliding during a zoom. */
-const Camera: React.FC<{ routes: RoutePath[]; target: MapMarker | undefined }> = ({ routes, target }) => {
-  const map = useMap();
-  const fitted = React.useRef(false);
-
-  useEffect(() => {
-    const box = map.getContainer();
-    let timer = 0;
-    const hold = () => { clearTimeout(timer); box.classList.add('no-glide'); };
-    const release = () => { timer = window.setTimeout(() => box.classList.remove('no-glide'), 120); };
-    map.on('zoomstart', hold).on('zoomend', release);
-    const resized = new ResizeObserver(() => map.invalidateSize());
-    resized.observe(box);
-    return () => { clearTimeout(timer); map.off('zoomstart', hold).off('zoomend', release); resized.disconnect(); };
-  }, [map]);
-
-  useEffect(() => {
-    const points = routes.flatMap((r) => r.stations.map((s) => [s.latitude, s.longitude] as [number, number]));
-    if (fitted.current || !points.length) return;
-    fitted.current = true;
-    map.fitBounds(points, { paddingTopLeft: [40, 84], paddingBottomRight: [40, 30] });
-  }, [map, routes]);
-
-  const id = target?.journey_id;
-  useEffect(() => {
-    if (!target) return;
-    const zoom = Math.max(map.getZoom(), 7);
-    if (prefersStill()) map.setView([target.latitude, target.longitude], zoom);
-    else map.flyTo([target.latitude, target.longitude], zoom, { duration: 1.1 });
-    // Only when another train is chosen. Following every update would fight the person's own dragging.
-  }, [id, map]);
-
-  return null;
+// Leaflet markers take focus but ignore Enter, so the map says what it does.
+const onEnter = (act: () => void) => (e: L.LeafletKeyboardEvent) => {
+  if (e.originalEvent.key !== 'Enter' && e.originalEvent.key !== ' ') return;
+  e.originalEvent.preventDefault();
+  act();
 };
 
-export const LiveTrackingMap: React.FC<Props> = ({ markers, routes, selectedId, onSelect }) => {
-  const [mode, setMode] = useState<MapMode>(document.documentElement.dataset.theme === 'night' ? 'dark' : 'plain');
-  const [tracks, setTracks] = useState(false);
+const Station: React.FC<{ stop: Line['stations'][number]; on: boolean; onPick: (code: string) => void }> = React.memo(({ stop, on, onPick }) => {
+  const icon = useMemo(() => {
+    const el = document.createElement('span');
+    el.innerHTML = '<i></i>';
+    el.append(city(stop));
+    return L.divIcon({ className: `mstop mstop--${stop.code}${on ? ' is-on' : ''}`, iconSize: [30, 30], iconAnchor: [15, 15], html: el });
+  }, [stop.code, on]);
+  const events = useMemo(() => ({ click: () => onPick(stop.code), keydown: onEnter(() => onPick(stop.code)) }), [stop.code, onPick]);
+  return <Marker position={[stop.latitude, stop.longitude]} icon={icon} eventHandlers={events} title={stop.name} alt={`${city(stop)} station`} />;
+});
 
+const Pin: React.FC<{ train: MapTrain; on: boolean; fog: boolean }> = ({ train: { marker, dim }, on, fog }) => {
+  const d = describe(marker.status, marker.delay_minutes);
   return (
-    <div className={`map map--${mode}`}>
-      <div className="map__tools">
-        <Choices<MapMode> label="Map style" value={mode} onChange={setMode} options={[{ key: 'plain', label: 'Light' }, { key: 'dark', label: 'Dark' }, { key: 'satellite', label: 'Satellite' }]} />
-        <label className="check"><input type="checkbox" checked={tracks} onChange={(e) => setTracks(e.target.checked)} /> All tracks</label>
-      </div>
-      <MapContainer center={[23.8, 77.5]} zoom={5} minZoom={4} maxBounds={[[5, 60], [38, 98]]} scrollWheelZoom zoomControl className="map__canvas">
-        <Camera routes={routes} target={markers.find((m) => m.journey_id === selectedId)} />
-        {TILES[mode].map((url, i) => (
-          <TileLayer key={url} url={url} noWrap maxNativeZoom={mode === 'satellite' ? 18 : 16} attribution={i ? undefined : 'Map &copy; <a href="https://www.esri.com/">Esri</a>'} />
-        ))}
-        {tracks && (
-          <TileLayer url="https://{s}.tile.openrailwaymap.org/standard/{z}/{x}/{y}.png" noWrap opacity={0.7} maxZoom={19} attribution='Tracks &copy; <a href="https://www.openrailwaymap.org">OpenRailwayMap</a>' />
-        )}
-        {routes.map((route) => {
-          const line = route.stations.map((s) => [s.latitude, s.longitude] as [number, number]);
-          return (
-            <React.Fragment key={route.id}>
-              <Polyline positions={line} pathOptions={{ className: 'mline mline--bed', weight: 9 }} />
-              <Polyline positions={line} pathOptions={{ className: 'mline mline--rail', weight: 4 }} />
-              {route.stations.map((s) => (
-                <Marker key={s.code} position={[s.latitude, s.longitude]} icon={stationIcon(s.code)} keyboard={false}>
-                  <Tooltip direction="top" offset={[0, -8]}>{s.name}, {s.cumulative_km.toLocaleString('en-IN')} km</Tooltip>
-                </Marker>
-              ))}
-            </React.Fragment>
-          );
-        })}
-        {markers.map((m) => <TrainMarker key={m.journey_id} marker={m} selected={m.journey_id === selectedId} onSelect={onSelect} />)}
-      </MapContainer>
+    <div className={`pin tone-${d.tone}${d.stopped ? ' is-stopped' : ''}${on ? ' is-on' : ''}${dim ? ' is-dim' : ''}`}>
+      {fog && <CloudFog className="pin__fog" aria-hidden="true" />}
+      <span className="pin__face"><WagonIcon kind={wagonKind(marker.rake_number)} /></span>
+      <span className="pin__text"><b>{marker.commodity}</b>{d.label}</span>
     </div>
   );
 };
 
-// The icon is rebuilt only when it looks different, so a new position reuses the
-// same element and the CSS transition glides it there.
-const TrainMarker: React.FC<{ marker: MapMarker; selected: boolean; onSelect: (id: number) => void }> = ({ marker, selected, onSelect }) => {
-  const d = describe(marker.status, marker.delay_minutes);
-  const icon = useMemo(() => trainIcon(marker, selected), [marker.rake_number, d.tone, d.stopped, selected]);
-  const events = useMemo(() => ({ click: () => onSelect(marker.journey_id) }), [marker.journey_id, onSelect]);
-  return <Marker position={[marker.latitude, marker.longitude]} icon={icon} eventHandlers={events} zIndexOffset={selected ? 1000 : 500} title={`${marker.rake_number}, ${d.label}`} alt={`${marker.rake_number}, ${d.label}`} />;
+/** Track and trains, drawn by the rail layer, with a pin above each engine. */
+const Rails: React.FC<Props> = ({ trains, lines, selectedId, stationCode, foggy, follow, onSelect, onStation, onDrag }) => {
+  const map = useMap();
+  const layer = useRef<RailLayer>();
+  const pins = useRef(new Map<number, { marker: L.Marker; el: HTMLElement }>());
+  const live = useRef({ onSelect, onDrag, selectedId, follow });
+  live.current = { onSelect, onDrag, selectedId, follow };
+  const flying = useRef(false);
+  const fitted = useRef(false);
+  const [, show] = useState(0);
+
+  const whole = (animate: boolean) => {
+    const pts = lines.flatMap((l) => l.points.map((p) => [p.lat, p.lng] as [number, number]));
+    if (pts.length) map.fitBounds(pts, { paddingTopLeft: [92, 96], paddingBottomRight: [88, 56], animate });
+  };
+
+  useEffect(() => {
+    const rail = createRailLayer(map, (id) => live.current.onSelect(id), (id, at) => {
+      pins.current.get(id)?.marker.setLatLng(at);
+      if (live.current.follow && id === live.current.selectedId && !flying.current) map.panTo(at, { animate: false });
+    });
+    layer.current = rail;
+    const size = () => map.getContainer().classList.toggle('is-near', map.getZoom() >= 7);
+    const dragged = () => live.current.onDrag();
+    const settled = () => { flying.current = false; };
+    map.on('zoomend', size).on('dragstart', dragged).on('moveend', settled);
+    size();
+    const resized = new ResizeObserver(() => map.invalidateSize());
+    resized.observe(map.getContainer());
+    return () => {
+      map.off('zoomend', size).off('dragstart', dragged).off('moveend', settled);
+      resized.disconnect();
+      rail.destroy();
+      pins.current.forEach((p) => p.marker.remove());
+      pins.current.clear();
+    };
+  }, [map]);
+
+  useEffect(() => {
+    layer.current?.setLines(lines);
+    if (!fitted.current && lines.length) { fitted.current = true; whole(false); }
+  }, [lines]);
+
+  useEffect(() => {
+    let changed = false;
+    pins.current.forEach((p, id) => {
+      if (trains.some((t) => t.marker.journey_id === id)) return;
+      p.marker.remove();
+      pins.current.delete(id);
+      changed = true;
+    });
+    trains.forEach(({ marker }) => {
+      if (pins.current.has(marker.journey_id)) return;
+      const el = document.createElement('div');
+      const pin = L.marker([marker.latitude, marker.longitude], {
+        icon: L.divIcon({ className: 'pin-wrap', iconSize: [44, 44], iconAnchor: [22, 52], html: el }), riseOnHover: true, zIndexOffset: 500,
+      }).on('click', () => live.current.onSelect(marker.journey_id)).on('keydown', onEnter(() => live.current.onSelect(marker.journey_id))).addTo(map);
+      pins.current.set(marker.journey_id, { marker: pin, el });
+      changed = true;
+    });
+    trains.forEach(({ marker }) => {
+      const d = describe(marker.status, marker.delay_minutes), pin = pins.current.get(marker.journey_id)!.marker;
+      pin.setZIndexOffset(marker.journey_id === selectedId ? 3000 : d.tone === 'bad' ? 900 : 500);
+      pin.getElement()?.setAttribute('aria-label', `${marker.commodity} train ${marker.rake_number}, ${d.label}`);
+    });
+    layer.current?.setTrains(trains.map(({ marker, line, km, dim }): LayerTrain => {
+      const d = describe(marker.status, marker.delay_minutes);
+      return { id: marker.journey_id, line, km, dim, kind: wagonKind(marker.rake_number), tone: d.tone, stopped: d.stopped };
+    }), selectedId);
+    if (changed) show((n) => n + 1);
+  }, [trains, selectedId, map]);
+
+  // Fly only when another train or station is chosen. Following every update would fight the person's own dragging.
+  const station = lines.flatMap((l) => l.stations).find((s) => s.code === stationCode);
+  const first = useRef(true);
+  useEffect(() => {
+    const at = selectedId !== null ? layer.current?.where(selectedId) : station && L.latLng(station.latitude, station.longitude);
+    if (!at) {
+      if (!first.current && !live.current.follow) whole(!prefersStill());
+      first.current = false;
+      return;
+    }
+    first.current = false;
+    const zoom = Math.max(map.getZoom(), 7);
+    if (prefersStill()) map.setView(at, zoom, { animate: false });
+    else { flying.current = true; map.flyTo(at, zoom, { duration: 1.2 }); }
+  }, [selectedId, stationCode, trains.length > 0]);
+
+  return (
+    <>
+      {[...new Map(lines.flatMap((l) => l.stations).map((s) => [s.code, s])).values()].map((s) => <Station key={s.code} stop={s} on={s.code === stationCode} onPick={onStation} />)}
+      {trains.map((t) => {
+        const pin = pins.current.get(t.marker.journey_id);
+        return pin && createPortal(<Pin train={t} on={t.marker.journey_id === selectedId} fog={foggy.has(t.marker.journey_id)} />, pin.el, String(t.marker.journey_id));
+      })}
+      {createPortal(<button type="button" className="map__whole" onClick={() => { onSelect(null); onStation(null); whole(!prefersStill()); }}><Maximize2 aria-hidden="true" />Whole map</button>, map.getContainer())}
+    </>
+  );
+};
+
+export const LiveTrackingMap: React.FC<Props> = (props) => {
+  const [mode, setMode] = useState<MapMode>('simple');
+  const [night, setNight] = useState(document.documentElement.dataset.theme === 'night');
+
+  useEffect(() => {
+    const watch = new MutationObserver(() => setNight(document.documentElement.dataset.theme === 'night'));
+    watch.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    return () => watch.disconnect();
+  }, []);
+
+  return (
+    <div className={`map map--${mode}`}>
+      <div className="map__tools">
+        <Choices<MapMode> label="Map style" value={mode} onChange={setMode} options={[{ key: 'simple', label: 'Simple' }, { key: 'detailed', label: 'Detailed' }, { key: 'satellite', label: 'Satellite' }]} />
+      </div>
+      <MapContainer center={[23.8, 77.5]} zoom={5} zoomSnap={0.25} zoomDelta={1} minZoom={4} maxZoom={14} maxBounds={[[3, 58], [40, 102]]} scrollWheelZoom className="map__canvas">
+        {mode === 'simple' && <Land />}
+        {tiles(mode, night).map((url, i) => (
+          <TileLayer key={url} url={url} noWrap maxNativeZoom={mode === 'satellite' ? 18 : 16} attribution={i ? undefined : 'Map &copy; <a href="https://www.esri.com/">Esri</a>'} />
+        ))}
+        <Rails {...props} />
+      </MapContainer>
+    </div>
+  );
 };
