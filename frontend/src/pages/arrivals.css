@@ -4,13 +4,13 @@
 .close li span b { display: block; }
 .close__chance { flex: none; min-width: 66px; padding: 8px 6px; border-radius: 10px; background: var(--late-bg); color: var(--late-ink); font-size: 1.25rem; font-weight: 800; text-align: center; line-height: 1.2; }
 
-.key { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-bottom: 14px; color: var(--soft); font-size: .9rem; }
-.key li { display: flex; align-items: center; gap: 8px; }
-.key i { flex: none; }
-.key__window { width: 30px; height: 14px; border-radius: 4px; }
-.key__window, .line__window { background: color-mix(in srgb, var(--mark) 32%, var(--card)); }
-.key__likely { width: 5px; height: 18px; border-radius: 3px; background: var(--mark); }
-.key__plan { width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid var(--ink); background: var(--card); }
+.windowkey { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-bottom: 14px; color: var(--soft); font-size: .9rem; }
+.windowkey li { display: flex; align-items: center; gap: 8px; }
+.windowkey i { flex: none; }
+.windowkey__window { width: 30px; height: 14px; border-radius: 4px; }
+.windowkey__window, .line__window { background: color-mix(in srgb, var(--mark) 32%, var(--card)); }
+.windowkey__likely { width: 5px; height: 18px; border-radius: 3px; background: var(--mark); }
+.windowkey__plan { width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid var(--ink); background: var(--card); }
 
 .line { margin-bottom: 12px; --who: 250px; --time: 190px; }
 .line__hours { display: grid; grid-template-columns: var(--who) 1fr var(--time); gap: 16px; padding: 0 10px; }

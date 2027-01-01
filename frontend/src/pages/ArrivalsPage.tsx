@@ -152,10 +152,10 @@ export default function ArrivalsPage() {
 
           <section className="panel">
             <h2>Arrival windows</h2>
-            <ul className="key">
-              <li><i className="key__window" />Arrives here about 8 times in 10</li>
-              <li><i className="key__likely" />Most likely time</li>
-              <li><i className="key__plan" />Planned time</li>
+            <ul className="windowkey">
+              <li><i className="windowkey__window" />Arrives here about 8 times in 10</li>
+              <li><i className="windowkey__likely" />Most likely time</li>
+              <li><i className="windowkey__plan" />Planned time</li>
             </ul>
             <div className="line">
               <div className="line__hours" aria-hidden="true">
