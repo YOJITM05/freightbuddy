@@ -64,6 +64,7 @@ For every train the site shows a likely arrival time, a window it should fall in
 
 - The window held 80.0% of the arrivals and was 164 minutes wide on average. For trips over 1,000 km it held 75.4%.
 - On a made-up railway with more and longer stops than the one it learned from, the window held only 60.6%. A model trained on made-up trips can be this wrong on a real line.
+- A random forest on the same trips missed by 57.4 minutes on average, but was slightly better at avoiding very big misses. The "How it learns" tab shows both, with the mean, median, mode and variance.
 - An earlier model reported R-squared 0.998. Its target was calculated from its own inputs, and it gave stopped trains delays of many hours. It has been replaced.
 
 How it works, its assumptions, and how to train it on recorded trips: [docs/arrival-model.md](docs/arrival-model.md).

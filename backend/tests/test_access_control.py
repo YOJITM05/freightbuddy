@@ -37,6 +37,8 @@ LOGIN_NEEDED = [
     ("GET", "/halts/reasons", None),
     ("GET", "/arrivals/model", None),
     ("GET", "/arrivals", None),
+    ("GET", "/arrivals/learning", None),
+    ("GET", "/arrivals/1/forest", None),
     ("POST", "/arrivals/what-if", {"journey_id": 1}),
 ]
 
