@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react';
+import { useDemoClock } from '../hooks/useDemoClock';
 import { useTrackingMap } from '../hooks/useTrackingMap';
 import { CorridorStrip } from '../components/CorridorStrip';
 import type { EtaExtras } from '../components/EtaWindow';
@@ -94,9 +95,8 @@ export const DashboardPage: React.FC<Props> = ({ token, canControl }) => {
 
   useEffect(() => {
     load();
-    const id = setInterval(load, 15000);
-    return () => clearInterval(id);
   }, [load]);
+  useDemoClock(data !== null, load, 2200);
 
   if (!data) return error ? <Problem text={error} onRetry={load} /> : <Loading text="Loading your trains" />;
 
@@ -114,7 +114,7 @@ export const DashboardPage: React.FC<Props> = ({ token, canControl }) => {
     <>
       <Band
         title={<><Count value={data.total_journeys} /> {data.total_journeys === 1 ? 'train' : 'trains'} on the line</>}
-        lead="Press any train to see its arrival slip. These are sample trains, updated every 15 seconds."
+        lead="Press any train to see its arrival slip. These are sample trains, moving at demo speed."
         action={<Link className="btn btn--amber" to="/tracking">Open the map</Link>}
       >
         {running.map((r) => <CorridorStrip key={r.route.id} route={r.route} trains={r.trains} onPick={setOpenId} />)}

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CloudFog, Hand, LocateFixed, Pause, Play, Sparkles, Square, X } from 'lucide-react';
+import { useDemoClock } from '../hooks/useDemoClock';
 import { useTrackingMap } from '../hooks/useTrackingMap';
 import { LiveTrackingMap, MapTrain } from '../components/LiveTrackingMap';
 import { EtaExtras, EtaWindow } from '../components/EtaWindow';
@@ -10,7 +11,7 @@ import { Loading, Problem } from '../ui/Band';
 import { TrainArt, WagonIcon, wagonKind } from '../ui/TrainArt';
 import { prefersStill } from '../ui/motion';
 import { toast } from '../ui/toast';
-import { triggerSimulationTick, injectSimulationHalt, updateSimulationSpeed } from '../api/simulation';
+import { injectSimulationHalt, updateSimulationSpeed } from '../api/simulation';
 import { buildLine, city, stops } from '../map/line';
 import { clock, corridor, describe } from '../lib/format';
 
@@ -56,26 +57,7 @@ export const LiveTrackingPage: React.FC<Props> = ({ token, canControl }) => {
   const [foggy, setFoggy] = useState<Set<number>>(new Set());
   const list = useRef<HTMLUListElement>(null);
 
-  // Each pass moves every train on the server, then loads the new positions. The
-  // map glides the trains between them. It waits for the last answer, so a slow server
-  // is never sent a pile of requests, and it rests while the tab is hidden.
-  useEffect(() => {
-    if (!isSimulating || !canControl) return;
-    let timer = 0, over = false;
-    const pass = async () => {
-      if (!document.hidden) {
-        try {
-          await triggerSimulationTick();
-          if (!over) await refetch();
-        } catch (err) {
-          console.warn('Simulation tick failed:', err);
-        }
-      }
-      if (!over) timer = window.setTimeout(pass, 1500);
-    };
-    timer = window.setTimeout(pass, 1500);
-    return () => { over = true; clearTimeout(timer); };
-  }, [isSimulating, canControl, refetch]);
+  useDemoClock(isSimulating && !loading, refetch);
 
   // The corridors never move, so their shape is worked out once.
   const routeKey = routes.map((r) => r.id).join();
@@ -155,7 +137,7 @@ export const LiveTrackingPage: React.FC<Props> = ({ token, canControl }) => {
       <div className="headline">
         <div>
           <h1>Map</h1>
-          <p>{canControl ? (isSimulating ? 'Sample trains are moving at demo speed.' : 'Trains are paused.') : 'Sample trains, updated every 15 seconds.'} <button type="button" className="link" onClick={() => setShowModel(true)}>How arrival times are predicted</button></p>
+          <p>{isSimulating ? 'Sample trains. One second is about 15 minutes.' : 'Sample trains, paused.'} <button type="button" className="link" onClick={() => setShowModel(true)}>How arrival times are predicted</button></p>
         </div>
         <div className="row">
           {trains.length > 0 && (
@@ -163,14 +145,10 @@ export const LiveTrackingPage: React.FC<Props> = ({ token, canControl }) => {
               {tour ? <Square aria-hidden="true" /> : <Sparkles aria-hidden="true" />}{tour ? 'Stop tour' : 'Take a tour'}
             </button>
           )}
-          {canControl && (
-            <>
-              <button type="button" className="btn btn--line" onClick={() => setIsSimulating(!isSimulating)}>
-                {isSimulating ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}{isSimulating ? 'Pause trains' : 'Move trains'}
-              </button>
-              <RestartDemo onDone={refetch} />
-            </>
-          )}
+          <button type="button" className="btn btn--line" onClick={() => setIsSimulating(!isSimulating)}>
+            {isSimulating ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}{isSimulating ? 'Pause trains' : 'Move trains'}
+          </button>
+          {canControl && <RestartDemo onDone={refetch} />}
         </div>
       </div>
       {error && <Problem text={`${error} What you see may be out of date.`} onRetry={refetch} />}
@@ -203,7 +181,8 @@ export const LiveTrackingPage: React.FC<Props> = ({ token, canControl }) => {
             </div>
           )}
 
-          {trains.length === 0 && <div className="empty"><p>Every train has arrived.{canControl ? ' Press Restart demo to send them out again.' : ''}</p></div>}
+          {trains.length === 0 && <div className="empty"><p>{isSimulating ? 'Every train has arrived. The next ones set off in a few seconds.' : 'Every train has arrived. Press Move trains to send them out again.'}</p></div>}
+          {trains.length > 0 && count('stopped') === trains.length && show !== 'stopped' && <div className="empty"><p>Every train is stopped, so nothing is moving.{canControl && <> <Link to="/halts">Clear a stop</Link> to send a train on.</>}</p></div>}
           {trains.length > 0 && shown.length === 0 && <div className="empty"><p>No train is {show === 'ontime' ? 'on time' : show} right now.</p></div>}
           <ul ref={list} className="tlist">
             {trains.filter((t) => !t.dim || t === selected).map((t) => {
@@ -219,9 +198,10 @@ export const LiveTrackingPage: React.FC<Props> = ({ token, canControl }) => {
                   {on && (
                     <div className="track__more">
                       <div className="run" style={{ '--p': m.progress_pct / 100 } as React.CSSProperties}><TrainArt kinds={Array(3).fill(kind)} moving={!d.stopped} /><span className={`run__signal tone-${d.stopped ? 'bad' : 'good'}`} aria-hidden="true" /></div>
-                      <p className="track__now">{d.stopped ? <>Stopped{next && <> before {city(next)}</>}{m.active_halt_reason && <>: {m.active_halt_reason}</>}</> : next ? <>Heading for {city(next)}, {km(next.away)} away</> : 'Arriving now'}</p>
+                      <p className="track__now"><b>{d.stopped ? <>Stopped{next && <> before {city(next)}</>}{m.active_halt_reason && <>: {m.active_halt_reason}</>}</> : next ? <>Heading for {city(next)}, {km(next.away)} away</> : 'Arriving now'}</b>{!d.stopped && typeof m.speed_kmh === 'number' && <span>{Math.round(m.speed_kmh)} km/h</span>}</p>
                       <p className="track__eta"><span>Now expected</span><b>{clock(m.predicted_eta)}</b></p>
                       <EtaWindow train={m as typeof m & EtaExtras} />
+                      <p className="track__why"><Link to={`/arrivals?tab=learn&train=${m.journey_id}`}>How the model worked this out</Link></p>
                       <div className="row">
                         <button type="button" className="btn btn--line btn--small" aria-pressed={follow} onClick={() => setFollow(!follow)}><LocateFixed aria-hidden="true" />{follow ? 'Stop following' : 'Ride along'}</button>
                         {canControl && !d.stopped && <button type="button" className="btn btn--line btn--small" onClick={() => hold(t)}><Hand aria-hidden="true" />Hold 25 min</button>}

@@ -2,7 +2,6 @@ import L from 'leaflet';
 import { Line, placeAt } from './line';
 import type { Tone } from '../lib/format';
 import type { WagonKind } from '../ui/TrainArt';
-import { prefersStill } from '../ui/motion';
 
 export interface LayerTrain { id: number; line: Line; km: number; kind: WagonKind; tone: Tone; stopped: boolean; dim: boolean }
 
@@ -57,7 +56,7 @@ export function createRailLayer(map: L.Map, onPick: (id: number) => void, onMove
   const placeTrain = (r: Running) => {
     const d = drawn.find((x) => x.line === r.train.line);
     if (!d) return;
-    const scale = Math.min(2.1, Math.max(0.72, 0.72 + (map.getZoom() - 5) * 0.28));
+    const scale = Math.min(2.3, Math.max(0.9, 0.9 + (map.getZoom() - 5) * 0.28));
     const head = along(d, r.km);
     r.cars.forEach((car, i) => {
       const at = head - i * 15.5 * scale;
@@ -115,7 +114,7 @@ export function createRailLayer(map: L.Map, onPick: (id: number) => void, onMove
       trackLayer.replaceChildren();
       drawn = lines.map((line) => {
         const group = make('g', 'rail__line', trackLayer);
-        const paths = ['rail__bed', 'rail__steel', 'rail__ties'].map((c) => make('path', c, group));
+        const paths = ['rail__bed', 'rail__steel', 'rail__ties', 'rail__flow'].map((c) => make('path', c, group));
         paths.slice(0, 2).forEach((p) => p.setAttribute('pathLength', '1'));
         return { line, group, paths, px: [], len: [] };
       });
@@ -137,6 +136,9 @@ export function createRailLayer(map: L.Map, onPick: (id: number) => void, onMove
           // The engine is drawn last, so it stays on top where wagons touch it.
           const cars = Array.from({ length: WAGONS + 1 }, (_, i) => {
             const car = make('g', i ? `car car--${train.kind}` : 'car car--engine', group);
+            if (!i) make('path', 'car__beam', car).setAttribute('d', 'M6 -2.5L30 -9V9L6 2.5z');
+            const shade = make('rect', 'car__shade', car);
+            Object.entries({ x: -7, y: -2.5, width: 14, height: 9, rx: 2 }).forEach(([k, v]) => shade.setAttribute(k, String(v)));
             const box = make('rect', 'car__body', car);
             Object.entries({ x: -7, y: -4.5, width: 14, height: 9, rx: i ? 1.5 : 3.5 }).forEach(([k, v]) => box.setAttribute(k, String(v)));
             const top = make('path', 'car__top', car);
@@ -150,10 +152,11 @@ export function createRailLayer(map: L.Map, onPick: (id: number) => void, onMove
         r.train = train;
         r.group.setAttribute('class', `mtrain tone-${train.tone}${train.stopped ? ' is-stopped' : ''}${train.dim ? ' is-dim' : ''}${train.id === picked ? ' is-picked' : ''}`);
         if (train.km !== r.to) {
-          // Take as long as the last gap between updates, so the train never pauses in between.
-          r.lasts = Math.min(4000, Math.max(700, now - r.seen));
+          // Take a little longer than the last gap between updates, so the train never pauses in between.
+          // This glides even where other motion is reduced: it is the information, and it can be paused.
+          r.lasts = Math.min(4000, Math.max(900, (now - r.seen) * 1.08));
           r.seen = now;
-          r.from = prefersStill() || train.km < r.km ? train.km : r.km; // after a restart, jump back
+          r.from = train.km < r.km - 60 ? train.km : Math.min(r.km, train.km); // a new trip starts from its own yard
           r.km = r.from;
           r.to = train.km;
           r.began = now;

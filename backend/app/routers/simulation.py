@@ -10,38 +10,22 @@ from sqlalchemy.orm import Session
 from app import demo
 from app.auth import get_current_user, require_staff
 from app.database import get_db
-from app.ml.trips import PLANNED_KMH
 from app.models import Alert, Halt, HaltReason, Journey, JourneyStatus, RoleType, User
-from app.services.arrival_service import WEATHER, add_windows, destination, km_left, km_now, route_km
+from app.services.arrival_service import WEATHER, add_windows, km_left
 
 router = APIRouter(prefix="/simulation", tags=["Demo controls"])
 
-STEP_PCT = 0.8  # of the corridor, each time the map asks for the next position
-
-
 @router.post("/tick")
-def advance_simulation_tick(current_user: User = Depends(require_staff), db: Session = Depends(get_db)):
+def advance_simulation_tick(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """
-    Moves every running train a little. The demo runs much faster than real time,
-    so the planned time moves along with the train: a train that loses no time stays on time.
+    Lets the demo clock catch up. Anyone signed in may ask, because the trains only ever follow
+    the clock: asking more often does not move them further. Customers are told about their own trains only.
     """
-    running = db.query(Journey).filter(Journey.status == JourneyStatus.in_transit).all()
-    arrived = []
-    for j in running:
-        end_km = destination(j)[2]
-        before = km_now(j)
-        after = min(end_km, before + STEP_PCT / 100 * route_km(j))
-        j.progress_pct = after / route_km(j) * 100
-        if j.consignment and j.consignment.scheduled_arrival:
-            j.consignment.scheduled_arrival -= timedelta(hours=(after - before) / PLANNED_KMH)
-        demo.place_at_station(j)
-        if end_km - after < 0.5:
-            j.status = JourneyStatus.completed
-            arrived.append(j)
-    db.flush()
-    moving = [j for j in running if j not in arrived]
-    add_windows(db, moving)
-    db.commit()
+    moving, arrived = demo.step(db)
+    if current_user.role not in (RoleType.control_room, RoleType.admin):
+        def own(j):
+            return j.consignment and j.consignment.customer_id == current_user.id
+        moving, arrived = [j for j in moving if own(j)], [j for j in arrived if own(j)]
 
     results = [{"journey_id": j.id, "status": "completed"} for j in arrived]
     for j in moving:
