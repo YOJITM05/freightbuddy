@@ -52,6 +52,7 @@ class LiveMapMarker(ArrivalWindow):
     progress_pct: float
     predicted_eta: datetime
     delay_minutes: int
+    speed_kmh: Optional[float] = None
     active_halt_reason: Optional[str] = None
 
 

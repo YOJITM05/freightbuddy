@@ -20,7 +20,6 @@ STAFF_ONLY = [
     ("GET", "/halts/board", None),
     ("POST", "/halts/log", LOG_HALT),
     ("POST", "/halts/resolve", {"halt_id": 1}),
-    ("POST", "/simulation/tick", None),
     ("POST", "/simulation/inject-halt?journey_id=2", None),
     ("POST", "/simulation/update-speed?journey_id=2", None),
     ("POST", "/simulation/reset", None),
@@ -31,6 +30,7 @@ ADMIN_ONLY = [
     for name in ("dashboard", "kpi", "halt-reasons", "corridors", "commodities", "powerbi-export")
 ]
 LOGIN_NEEDED = [
+    ("POST", "/simulation/tick", None),
     ("GET", "/dashboard", None),
     ("GET", "/tracking/map", None),
     ("GET", "/notifications", None),

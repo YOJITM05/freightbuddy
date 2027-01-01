@@ -81,6 +81,7 @@ def build_map_marker(journey: Journey) -> LiveMapMarker:
         progress_pct=journey.progress_pct,
         predicted_eta=journey.predicted_eta,
         delay_minutes=delay_mins,
+        speed_kmh=journey.speed_kmph,
         active_halt_reason=halt_reason,
         **window_fields(journey)
     )

@@ -5,6 +5,8 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { GeoJsonObject } from 'geojson';
 import { CloudFog, Maximize2 } from 'lucide-react';
+import land from '../map/land.geo.json';
+import rivers from '../map/rivers.geo.json';
 import india from '../map/india.geo.json';
 import { MapMarker } from '../types/tracking';
 import { Line, city } from '../map/line';
@@ -40,7 +42,12 @@ const tiles = (mode: MapMode, night: boolean): string[] => {
 const ON_ROUTE = new Set(['Maharashtra', 'Gujarat', 'Rajasthan', 'Haryana', 'Uttar Pradesh', 'Delhi']);
 const PLACES: [string, number, number, boolean?][] = [
   ['Maharashtra', 19.5, 76], ['Gujarat', 22.5, 70.9], ['Rajasthan', 27, 72.4], ['Haryana', 29.6, 75.9], ['Uttar Pradesh', 28, 81],
-  ['Madhya Pradesh', 23.5, 78.3], ['Punjab', 30.9, 75.4], ['Bihar', 25.8, 85.6], ['Arabian Sea', 18.6, 69.6, true],
+  ['Madhya Pradesh', 24.5, 79.1], ['Punjab', 30.9, 75.4], ['Bihar', 26.3, 85.9], ['Arabian Sea', 18.6, 69.6, true],
+];
+
+/** Cities near the line that help people find their way. The trains do not stop there. Those marked true are close to the line, so they show only when zoomed in. */
+const CITIES: [string, number, number, boolean?][] = [
+  ['Jaipur', 26.92, 75.79], ['Jodhpur', 26.24, 73.02], ['Lucknow', 26.85, 80.95, true], ['Bhopal', 23.26, 77.41], ['Agra', 27.18, 78.01, true], ['Nagpur', 21.15, 79.09], ['Prayagraj', 25.44, 81.85, true], ['Delhi', 28.66, 77.1, true], ['Pune', 18.52, 73.86], ['Patna', 25.6, 85.14],
 ];
 
 const textIcon = (cls: string, text: string) => {
@@ -51,7 +58,10 @@ const textIcon = (cls: string, text: string) => {
 
 const Land = React.memo(() => (
   <>
-    <GeoJSON data={india as unknown as GeoJsonObject} interactive={false} style={(f) => ({ className: `land${ON_ROUTE.has(f?.properties?.n) ? ' land--route' : ''}`, weight: 1 })} attribution='Outline: <a href="https://github.com/datameet/maps">DataMeet</a> (CC BY 4.0)' />
+    <GeoJSON data={land as unknown as GeoJsonObject} interactive={false} style={{ className: 'land land--near', weight: 1 }} attribution='Natural Earth' />
+    <GeoJSON data={india as unknown as GeoJsonObject} interactive={false} style={(f) => ({ className: `land${ON_ROUTE.has(f?.properties?.n) ? ' land--route' : ''}`, weight: 1 })} attribution='<a href="https://github.com/datameet/maps">DataMeet</a> (CC BY 4.0)' />
+    <GeoJSON data={rivers as unknown as GeoJsonObject} interactive={false} style={(f) => ({ className: `river${f?.properties?.big ? ' river--big' : ''}` })} />
+    {CITIES.map(([name, lat, lng, close]) => <Marker key={name} position={[lat, lng]} icon={textIcon(`town${close ? ' town--close' : ''}`, name)} interactive={false} keyboard={false} zIndexOffset={-1900} />)}
     {PLACES.map(([name, lat, lng, sea]) => <Marker key={name} position={[lat, lng]} icon={textIcon(`place${sea ? ' place--sea' : ''}`, name)} interactive={false} keyboard={false} zIndexOffset={-2000} />)}
   </>
 ));
@@ -63,13 +73,13 @@ const onEnter = (act: () => void) => (e: L.LeafletKeyboardEvent) => {
   act();
 };
 
-const Station: React.FC<{ stop: Line['stations'][number]; on: boolean; onPick: (code: string) => void }> = React.memo(({ stop, on, onPick }) => {
+const Station: React.FC<{ stop: Line['stations'][number]; on: boolean; busy: boolean; onPick: (code: string) => void }> = React.memo(({ stop, on, busy, onPick }) => {
   const icon = useMemo(() => {
     const el = document.createElement('span');
     el.innerHTML = '<i></i>';
     el.append(city(stop));
-    return L.divIcon({ className: `mstop mstop--${stop.code}${on ? ' is-on' : ''}`, iconSize: [30, 30], iconAnchor: [15, 15], html: el });
-  }, [stop.code, on]);
+    return L.divIcon({ className: `mstop mstop--${stop.code}${on ? ' is-on' : ''}${busy ? ' is-busy' : ''}`, iconSize: [30, 30], iconAnchor: [15, 15], html: el });
+  }, [stop.code, on, busy]);
   const events = useMemo(() => ({ click: () => onPick(stop.code), keydown: onEnter(() => onPick(stop.code)) }), [stop.code, onPick]);
   return <Marker position={[stop.latitude, stop.longitude]} icon={icon} eventHandlers={events} title={stop.name} alt={`${city(stop)} station`} />;
 });
@@ -107,7 +117,12 @@ const Rails: React.FC<Props> = ({ trains, lines, selectedId, stationCode, foggy,
       if (live.current.follow && id === live.current.selectedId && !flying.current) map.panTo(at, { animate: false });
     });
     layer.current = rail;
-    const size = () => map.getContainer().classList.toggle('is-near', map.getZoom() >= 7);
+    map.attributionControl.setPrefix(false);
+    const size = () => {
+      const box = map.getContainer().classList, zoom = map.getZoom();
+      box.toggle('is-near', zoom >= 7);
+      box.toggle('is-far', zoom < 5);
+    };
     const dragged = () => live.current.onDrag();
     const settled = () => { flying.current = false; };
     map.on('zoomend', size).on('dragstart', dragged).on('moveend', settled);
@@ -175,7 +190,7 @@ const Rails: React.FC<Props> = ({ trains, lines, selectedId, stationCode, foggy,
 
   return (
     <>
-      {[...new Map(lines.flatMap((l) => l.stations).map((s) => [s.code, s])).values()].map((s) => <Station key={s.code} stop={s} on={s.code === stationCode} onPick={onStation} />)}
+      {[...new Map(lines.flatMap((l) => l.stations).map((s) => [s.code, s])).values()].map((s) => <Station key={s.code} stop={s} on={s.code === stationCode} busy={trains.some((t) => t.line.stations.some((x) => x.code === s.code && Math.abs(x.cumulative_km - t.km) < 14))} onPick={onStation} />)}
       {trains.map((t) => {
         const pin = pins.current.get(t.marker.journey_id);
         return pin && createPortal(<Pin train={t} on={t.marker.journey_id === selectedId} fog={foggy.has(t.marker.journey_id)} />, pin.el, String(t.marker.journey_id));

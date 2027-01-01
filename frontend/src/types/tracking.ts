@@ -31,6 +31,7 @@ export interface MapMarker {
   progress_pct: number;
   predicted_eta: string;
   delay_minutes: number;
+  speed_kmh?: number | null;
   active_halt_reason?: string | null;
   eta_low?: string | null;
   eta_high?: string | null;

@@ -11,7 +11,7 @@
   --page: #F1F5F5; --card: #FDFEFD; --ink: #1D2842; --soft: #586479; --line: #DAE2E5; --edge: #8392A3;
   --link: #37508F; --mark: #4C68AE; --glow: rgba(76, 104, 174, .08); --hover: #F3F7F8; --rail: #BBC7D0;
   --sky: #D5E5F0; --sky-low: #EDF3EE; --hill-far: #C3D8DF; --hill-mid: #AFCBCB; --hill-near: #98BAB3; --sun: rgba(255, 244, 214, .9);
-  --sea: #CFE1EA; --land: #EEF2E6; --land-route: #DCE8D2; --land-edge: #fff; --place: #55655B; --bed: #fff; --steel: #4C68AE; --ties: #8FA3CF;
+  --sea: #CFE1EA; --near: #E6E8E1; --river: #A9CADB; --land: #EEF2E6; --land-route: #DCE8D2; --land-edge: #fff; --place: #55655B; --bed: #fff; --steel: #4C68AE; --ties: #8FA3CF; --flow: #FFD98A;
   --good: #2F8F6F; --good-bg: #DFF2E9; --good-ink: #1E5E48;
   --late: #C98A1E; --late-bg: #FBEFD2; --late-ink: #6B4C0D;
   --bad: #C4574B; --bad-bg: #F9E5E1; --bad-ink: #8A3027;
@@ -26,7 +26,7 @@
   --page: #131A2B; --card: #1B2439; --ink: #E4E9F2; --soft: #A3AFC6; --line: #2C3852; --edge: #64748F;
   --link: #A9BEEE; --mark: #7F9BE0; --glow: rgba(127, 155, 224, .12); --hover: #212C45; --rail: #44526F;
   --sky: #1F2B49; --sky-low: #26344F; --hill-far: #26365A; --hill-mid: #22325A; --hill-near: #1C2B4B; --sun: rgba(150, 170, 220, .22);
-  --sea: #16203A; --land: #222E45; --land-route: #2B3B50; --land-edge: #16203A; --place: #8C9BB3; --bed: #0F172A; --steel: #8FA8E6; --ties: #4B5F95;
+  --sea: #131C33; --near: #1C2537; --river: #35507A; --land: #222E45; --land-route: #2B3B50; --land-edge: #16203A; --place: #8C9BB3; --bed: #0F172A; --steel: #8FA8E6; --ties: #4B5F95; --flow: #F2C063;
   --good: #58BD98; --good-bg: #1D3D3A; --good-ink: #9CE0C6;
   --late: #E3B04F; --late-bg: #40361F; --late-ink: #F5D68E;
   --bad: #E08577; --bad-bg: #472A30; --bad-ink: #F6BDB3;
@@ -122,7 +122,7 @@ input[type=radio], input[type=checkbox] { width: 20px; height: 20px; margin: 0; 
 .strip__stop i { width: 10px; height: 10px; border-radius: 50%; background: var(--bed); box-shadow: 0 0 0 3px var(--steel); }
 .strip__stop b { font-weight: 600; white-space: nowrap; } .strip__stop.is-crowded b { visibility: hidden; }
 .strip__stop:first-of-type b { transform: translateX(22%); } .strip__stop:nth-last-child(1 of .strip__stop) b { transform: translateX(-22%); }
-.strip__train { --tone: var(--good); position: absolute; top: 34px; width: 34px; height: 34px; margin-left: -17px; padding: 6px; border: 0; border-radius: 50%; background: #fff; color: var(--night); box-shadow: 0 0 0 4px var(--tone), 0 4px 10px 3px rgba(29, 40, 66, .18); transition: left 1.4s linear, transform .2s var(--ease); animation: arrive 1.3s var(--ease); }
+.strip__train { --tone: var(--good); position: absolute; top: 34px; width: 34px; height: 34px; margin-left: -17px; padding: 6px; border: 0; border-radius: 50%; background: #fff; color: var(--night); box-shadow: 0 0 0 4px var(--tone), 0 4px 10px 3px rgba(29, 40, 66, .18); transition: left 2.5s linear, transform .2s var(--ease); animation: arrive 1.3s var(--ease); }
 .strip__train::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 3px; height: 8px; margin-left: -1.5px; background: var(--tone); }
 .strip__train.is-high { top: 8px; } .strip__train.is-high::after { height: 34px; bottom: -32px; }
 .strip__train.tone-late { --tone: var(--late); } .strip__train.tone-bad { --tone: var(--bad); }
@@ -163,7 +163,7 @@ input[type=radio], input[type=checkbox] { width: 20px; height: 20px; margin: 0; 
 .tcard__head p { margin: 0; color: var(--soft); }
 .run { --w: 168px; position: relative; height: 54px; margin-top: 10px; overflow: hidden; }
 .run::before { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 7px; border-top: 2.5px solid var(--edge); background: repeating-linear-gradient(90deg, var(--rail) 0 4px, transparent 4px 12px); }
-.run .train { position: absolute; bottom: 10px; left: calc((100% - var(--w) - 22px) * var(--p)); width: var(--w); transition: left 1.4s linear; animation: roll 1.5s var(--ease); }
+.run .train { position: absolute; bottom: 10px; left: calc((100% - var(--w) - 22px) * var(--p)); width: var(--w); transition: left 2.4s linear; animation: roll 1.5s var(--ease); }
 @keyframes roll { from { left: calc(var(--w) * -1); } }
 .run__signal { position: absolute; right: 8px; bottom: 11px; width: 3px; height: 32px; background: var(--edge); }
 .run__signal::before { content: ""; position: absolute; left: -4px; top: -3px; width: 11px; height: 11px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 2px var(--card); }
@@ -226,6 +226,11 @@ dt { font-size: .82rem; color: var(--soft); } dd { font-weight: 600; }
 .map .map__canvas .leaflet-control-attribution { background: var(--card); color: var(--soft); font-size: 11px; border-radius: 8px 0 0 0; padding: 2px 8px; } .map .leaflet-control-attribution a { color: var(--link); }
 .map__whole { position: absolute; z-index: 1000; left: 10px; bottom: 12px; display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: 600 .9rem var(--ui); } .map__whole svg { width: 17px; } .map__whole:hover { background: var(--hover); }
 .land { fill: var(--land); fill-opacity: 1; stroke: var(--land-edge); stroke-opacity: 1; stroke-linejoin: round; } .land--route { fill: var(--land-route); }
+/* Neighbouring land, rivers and a few cities, kept quiet so the line and the trains stand out. */
+.land--near { fill: var(--near); stroke: none; }
+.river { fill: none; stroke: var(--river); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; } .river--big { stroke-width: 2.2; } .is-near .river { stroke-width: 2.4; } .is-near .river--big { stroke-width: 4; }
+.town span { position: absolute; left: 7px; top: -9px; white-space: nowrap; font: 500 12px/18px var(--ui); color: var(--place); } .town span::before { content: ""; position: absolute; left: -10px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--place); }
+.map__canvas:not(.is-near) .town--close, .map__canvas.is-far .town { display: none !important; }
 .place { white-space: nowrap; } .place span { position: absolute; transform: translate(-50%, -50%); font: 500 12.5px var(--ui); color: var(--place); } .place--sea span { font-style: italic; }
 .mstop:focus-visible, .pin-wrap:focus-visible { outline: none; } .mstop:focus-visible i, .pin-wrap:focus-visible .pin__face { outline: 3px solid var(--link); outline-offset: 3px; }
 .mstop span { position: absolute; left: 24px; top: 6px; white-space: nowrap; font: 700 12.5px/18px var(--ui); color: var(--ink); text-shadow: 0 0 3px var(--land-route), 0 0 3px var(--land-route), 0 0 4px var(--land-route), 0 0 4px var(--land-route); }
@@ -241,10 +246,16 @@ dt { font-size: .82rem; color: var(--soft); } dd { font-weight: 600; }
 .rail__bed { stroke: var(--bed); stroke-width: calc(11px * var(--w, 1)); } .rail__steel { stroke: var(--steel); stroke-width: calc(6.5px * var(--w, 1)); } .rail__bed, .rail__steel { stroke-dasharray: 1; animation: lay 1.6s var(--ease) both; }
 .rail .rail__ties { stroke: var(--bed); stroke-width: calc(3px * var(--w, 1)); stroke-dasharray: 3 5; stroke-linecap: butt; animation: page 1s .8s both; }
 @keyframes lay { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.rail .rail__flow { stroke: var(--flow); stroke-width: calc(3px * var(--w, 1)); stroke-dasharray: 10 54; animation: run-on 2.2s linear infinite; }
+@keyframes run-on { to { stroke-dashoffset: -64; } }
 .rail__done, .rail__ahead { stroke-width: calc(6.5px * var(--w, 1)); } .rail__done { stroke: var(--amber); } .rail .rail__ahead { stroke: var(--bed); stroke-width: calc(3px * var(--w, 1)); stroke-dasharray: 2 12; animation: flow 1s linear infinite; }
 @keyframes flow { to { stroke-dashoffset: -14; } }
 .mtrain { pointer-events: auto; cursor: pointer; transition: opacity .3s; } .mtrain.is-dim { opacity: .18; }
 .car__body { fill: var(--car, #A3644A); stroke: #fff; stroke-width: 1.1; } .car__top { stroke: rgba(255, 255, 255, .65); stroke-width: 1.2; }
+.rail .car__shade { fill: rgba(29, 40, 66, .25); stroke: none; } .rail .car__beam { fill: #FFE7A8; fill-opacity: .6; stroke: none; } .mtrain.is-stopped .car__beam { display: none; }
+.pin:not(.is-stopped) .pin__face svg { animation: sway .9s ease-in-out infinite alternate; } @keyframes sway { from { transform: translateY(-.7px) rotate(-1deg); } to { transform: translateY(.7px) rotate(1deg); } }
+.mstop.is-busy i { animation: pass 1s var(--ease) 2; } @keyframes pass { 50% { transform: scale(1.5); border-color: var(--late); } }
+.track__now { display: flex; justify-content: space-between; gap: 12px; } .track__now b { font-weight: 600; } .track__now span { flex: none; color: var(--soft); font-weight: 500; }
 .car--engine { --car: #1F7F6C; } .rail .car--engine .car__top { fill: #F2C063; stroke: none; }
 .car--coal { --car: #9A5B43; } .rail .car--coal .car__top { fill: #333B52; stroke: none; } .car--hopper { --car: #7586A6; } .rail .car--hopper .car__top { fill: #74503F; stroke: none; }
 .car--tank { --car: #8D9CB8; } .car--covered { --car: #A3644A; } .car--container { --car: #5F7CC9; } .car--container:nth-child(even) { --car: #D07B4E; } .car--truck { --car: #66738F; } .rail .car--truck .car__top { fill: #F0B25A; stroke: none; }
@@ -275,9 +286,9 @@ dt { font-size: .82rem; color: var(--soft); } dd { font-weight: 600; }
 .track__more { padding: 0 15px 15px; animation: unfold .3s var(--ease); }
 @keyframes unfold { from { opacity: 0; transform: translateY(-8px); } }
 .track__more .run { --w: 140px; height: 46px; margin: 0 0 10px; }
-.track__now { margin: 0 0 8px; font-weight: 600; line-height: 1.35; } .track__more h3 { margin: 16px 0 8px; font-size: .97rem; }
+.track__now { margin: 0 0 8px; line-height: 1.35; } .track__more h3 { margin: 16px 0 8px; font-size: .97rem; }
 .track__eta { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 12px; padding-top: 8px; border-top: 1px solid var(--line); } .track__eta span { color: var(--soft); font-size: .9rem; } .track__eta b { font-size: 1.25rem; letter-spacing: -.02em; }
-.track__more .row { gap: 8px; }
+.track__why { margin: 0 0 14px; font-size: .9rem; } .track__more .row { gap: 8px; }
 .window { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: var(--info-bg); font-size: .9rem; } .window p { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0 0 8px; } .window p i { flex: 0 0 100%; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--mark) calc(var(--w) * 100%), var(--line) 0); } .window li { display: flex; justify-content: space-between; gap: 12px; }
 .trip { list-style: none; margin: 0; padding: 0; }
 .trip li { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-left: 26px; font-size: .9rem; color: var(--soft); }
