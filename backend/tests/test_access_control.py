@@ -35,7 +35,9 @@ LOGIN_NEEDED = [
     ("GET", "/tracking/map", None),
     ("GET", "/notifications", None),
     ("GET", "/halts/reasons", None),
-    ("GET", "/simulation/ml-metrics", None),
+    ("GET", "/arrivals/model", None),
+    ("GET", "/arrivals", None),
+    ("POST", "/arrivals/what-if", {"journey_id": 1}),
 ]
 
 

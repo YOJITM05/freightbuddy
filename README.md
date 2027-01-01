@@ -30,9 +30,8 @@
   - **Control Room Controllers (`control@freightbuddy.com`)**: Operational alerts focusing on dispatch, section congestion, signal/power trippings, and control actions.
   - **Freight Customers (`customer@freightbuddy.com`)**: Cargo-centric alerts focusing on rake location, commodity tracking, revised ETA, and delay impacts.
 
-- 🧠 **Machine Learning ETA Predictor**:
-  - Random-forest delay prediction (100 trees) from distance remaining, current speed, scheduled duration, cumulative halt delay, rake weight, loco power, congestion and weather. Trained on synthetic data: see "Machine-learning evaluation" below before reading the score.
-
+- 🧠 **Arrival prediction with machine learning**:
+  - Likely time, an 8-in-10 arrival window, chance of being late and the reasons for every train. Warns about trains likely to arrive close together, and answers "what if" questions. Trained on computer-made trips: see "Arrival prediction" below before reading the scores.
 - 🧪 **Automated Testing Suite**:
   - 8 Pytest tests covering notification filtering, halt injection, simulation ticks, and continuous spatial coordinate bounds.
 
@@ -51,12 +50,23 @@
 
 ---
 
-## 🧪 Machine-learning evaluation (read this)
+## 🧪 Arrival prediction (read this)
 
-- The model is trained on **12,000 synthetically generated records** (`backend/app/ml/train_eta_model.py`, seed 42), split 80/20.
-- Saved metadata (`backend/app/ml/model_metadata.json`): R-squared 0.9984, MAE 10.15 minutes, RMSE 15.42 minutes, on the held-out synthetic split.
-- Speed and distance carry about 99% of the feature importance, and the target is generated from those same features plus noise. The model has recovered the generating formula; the score says little about accuracy on real freight data.
-- Not done yet: a baseline model (median or linear regression), a time-based split, error analysis, and evaluation on real data.
+For every train the site shows a likely arrival time, a window it should fall in about 8 times in 10, the chance of being more than 15 minutes late, and the reasons in minutes. It also warns when two trains are likely to reach the same place within 3 hours.
+
+**All training trips are computer-made, so these results say nothing yet about real trains.** They come from `backend/app/ml/model_card.json`, on the newest trips, which the model had not seen:
+
+| | Average miss |
+| :--- | ---: |
+| Arrival model | 54.6 min |
+| Best simple guess (a straight-line formula) | 60.8 min |
+| Assuming no more delay | 62.6 min |
+
+- The window held 80.0% of the arrivals and was 164 minutes wide on average. For trips over 1,000 km it held 75.4%.
+- On a made-up railway with more and longer stops than the one it learned from, the window held only 60.6%. A model trained on made-up trips can be this wrong on a real line.
+- An earlier model reported R-squared 0.998. Its target was calculated from its own inputs, and it gave stopped trains delays of many hours. It has been replaced.
+
+How it works, its assumptions, and how to train it on recorded trips: [docs/arrival-model.md](docs/arrival-model.md).
 
 ## 📦 Deployment
 

@@ -1,0 +1,55 @@
+/* Arrivals: every train on one time line, like a printed timetable graph. */
+.close ul { display: grid; gap: 12px; }
+.close li { display: flex; align-items: center; gap: 16px; }
+.close li span b { display: block; }
+.close__chance { flex: none; min-width: 66px; padding: 8px 6px; border-radius: 10px; background: var(--late-bg); color: var(--late-ink); font-size: 1.25rem; font-weight: 800; text-align: center; line-height: 1.2; }
+
+.key { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-bottom: 14px; color: var(--soft); font-size: .9rem; }
+.key li { display: flex; align-items: center; gap: 8px; }
+.key i { flex: none; }
+.key__window { width: 30px; height: 14px; border-radius: 4px; }
+.key__window, .line__window { background: color-mix(in srgb, var(--mark) 32%, var(--card)); }
+.key__likely { width: 5px; height: 18px; border-radius: 3px; background: var(--mark); }
+.key__plan { width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid var(--ink); background: var(--card); }
+
+.line { margin-bottom: 12px; --who: 250px; --time: 190px; }
+.line__hours { display: grid; grid-template-columns: var(--who) 1fr var(--time); gap: 16px; padding: 0 10px; }
+.line__hours div { grid-column: 2; position: relative; height: 24px; color: var(--soft); font-size: .8rem; }
+.line__hours span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.line button { display: grid; grid-template-columns: var(--who) 1fr var(--time); gap: 16px; align-items: center; width: 100%; min-height: 60px; padding: 0 10px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; }
+.line button:hover { background: var(--hover); }
+.line button[aria-pressed="true"] { background: var(--info-bg); box-shadow: inset 4px 0 0 var(--mark); }
+.line b, .line small { display: block; line-height: 1.3; }
+.line small { color: var(--soft); font-size: .82rem; }
+.line button[aria-pressed="true"] small { color: var(--info-ink); }
+.line__track { position: relative; align-self: stretch; min-height: 44px; }
+.line__track i { position: absolute; top: 50%; }
+.line__track .line__tick { top: 0; bottom: 0; width: 1px; background: var(--line); }
+.line__window { height: 18px; margin-top: -9px; border-radius: 5px; transition: left .6s var(--ease), right .6s var(--ease); }
+.line__likely { width: 5px; height: 26px; margin: -13px 0 0 -2.5px; border-radius: 3px; background: var(--mark); box-shadow: 0 0 0 2px var(--card); transition: left .6s var(--ease); }
+.line__plan { z-index: 1; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; border: 2.5px solid var(--ink); background: var(--card); transition: left .6s var(--ease); }
+
+.chosen { animation: pane .35s var(--ease); }
+.chosen .two { align-items: start; }
+.chosen .headline { margin-top: 26px; }
+.why { display: grid; gap: 12px; }
+.why li { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; }
+.why b { white-space: nowrap; }
+.why i { grid-column: 1 / -1; grid-row: 2; position: relative; height: 12px; background: linear-gradient(var(--edge), var(--edge)) 50% 0 / 1.5px 100% no-repeat; }
+.why em { position: absolute; top: 0; bottom: 0; left: calc(50% + 2px); width: calc((50% - 2px) * var(--w)); min-width: 3px; border-radius: 0 4px 4px 0; background: var(--late); }
+.why [data-made-up="true"] em { left: auto; right: calc(50% + 2px); border-radius: 4px 0 0 4px; background: var(--good); }
+
+.dial { display: block; margin-bottom: 10px; }
+.dial span { display: flex; justify-content: space-between; gap: 12px; }
+.dial input[type=range] { min-height: 44px; padding: 0; border: 0; background: none; accent-color: var(--mark); }
+.answer { margin: 6px 0 12px; padding: 14px 16px; border-radius: 12px; background: var(--info-bg); color: var(--info-ink); }
+.answer strong { display: block; font-size: 1.5rem; letter-spacing: -.03em; line-height: 1.2; }
+
+@media (max-width: 900px) { .line { --who: 170px; --time: 150px; } }
+@media (max-width: 760px) {
+  .line__hours { grid-template-columns: 1fr; }
+  .line__hours div { grid-column: 1; }
+  .line button { grid-template-columns: 1fr auto; gap: 0 12px; padding: 10px; }
+  .line__track { grid-column: 1 / -1; grid-row: 2; }
+  .line__time { text-align: right; }
+}

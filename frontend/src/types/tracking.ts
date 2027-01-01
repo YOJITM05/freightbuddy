@@ -1,3 +1,8 @@
+export interface EtaReason {
+  label: string;
+  minutes: number;
+}
+
 export interface StationPoint {
   code: string;
   name: string;
@@ -27,6 +32,10 @@ export interface MapMarker {
   predicted_eta: string;
   delay_minutes: number;
   active_halt_reason?: string | null;
+  eta_low?: string | null;
+  eta_high?: string | null;
+  late_chance?: number | null; // 0 to 100
+  eta_reasons?: EtaReason[] | null; // adds up to the predicted delay; negative minutes are made up
 }
 
 export interface TrackingMapResponse {

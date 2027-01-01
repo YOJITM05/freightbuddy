@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import { Bell, BarChart3, LogOut, Map as MapIcon, Moon, OctagonPause, Sun, TrainFront } from 'lucide-react';
+import { Bell, BarChart3, CalendarClock, LogOut, Map as MapIcon, Moon, OctagonPause, Sun, TrainFront } from 'lucide-react';
 import { useAuth } from './hooks/useAuth';
 import { useAlerts } from './hooks/useAlerts';
 import { LoginPage } from './pages/LoginPage';
@@ -14,6 +14,7 @@ import { Toasts } from './ui/toast';
 
 // The map library and the reports load only when their page is opened.
 const LiveTrackingPage = lazy(() => import('./pages/LiveTrackingPage'));
+const ArrivalsPage = lazy(() => import('./pages/ArrivalsPage'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
 
 const ROLES: Record<string, string> = { customer: 'Customer', control_room: 'Control room', admin: 'Admin' };
@@ -44,6 +45,7 @@ const Session: React.FC<SessionProps> = ({ token, role, name, logout }) => {
   const pages = [
     { path: '/dashboard', label: 'Trains', icon: TrainFront, show: true },
     { path: '/tracking', label: 'Map', icon: MapIcon, show: true },
+    { path: '/arrivals', label: 'Arrivals', icon: CalendarClock, show: true },
     { path: '/halts', label: 'Stops', icon: OctagonPause, show: isStaff },
     { path: '/analytics', label: 'Reports', icon: BarChart3, show: isAdmin },
     { path: '/notifications', label: 'Alerts', icon: Bell, show: true },
@@ -85,6 +87,7 @@ const Session: React.FC<SessionProps> = ({ token, role, name, logout }) => {
           <Routes>
             <Route path="/dashboard" element={<DashboardPage token={token} canControl={isStaff} />} />
             <Route path="/tracking" element={<LiveTrackingPage token={token} canControl={isStaff} />} />
+            <Route path="/arrivals" element={<ArrivalsPage />} />
             <Route path="/halts" element={isStaff ? <HaltManagementPage token={token} /> : <Navigate to="/dashboard" replace />} />
             <Route path="/analytics" element={isAdmin ? <AnalyticsPage token={token} /> : <Navigate to="/dashboard" replace />} />
             <Route path="/notifications" element={<NotificationsPage token={token} canControl={isStaff} {...alerts} />} />

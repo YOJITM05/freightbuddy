@@ -2,6 +2,8 @@ from datetime import datetime, timedelta
 from app.database import SessionLocal, Base, engine
 from app import models
 from app.auth import hash_password, test_account_password
+from app.demo import put_at_start
+from app.services.arrival_service import add_windows, planned_arrival
 
 def auto_seed_if_empty():
     Base.metadata.create_all(bind=engine)
@@ -114,8 +116,8 @@ def auto_seed_if_empty():
             wagon_type="50 BTPN Petroleum Tanker Rake",
             commodity="High Speed Diesel (HSD)",
             capacity_tonnes=3100,
-            origin_yard="IOCL Koyali Refinery Freight Yard",
-            destination_yard="Surat Industrial Oil Terminal"
+            origin_yard="IOCL Koyali Refinery Freight Yard, Vadodara",
+            destination_yard="Rewari Oil Depot"
         )
         train5 = models.Train(
             rake_number="BCNHL/29014",
@@ -123,8 +125,8 @@ def auto_seed_if_empty():
             wagon_type="58 BCNHL Covered Grain Rake",
             commodity="FCI Foodgrain Wheat",
             capacity_tonnes=3400,
-            origin_yard="Kanpur Central Goods Shed",
-            destination_yard="Ahmedabad FCI Silo Depot"
+            origin_yard="Ahmedabad FCI Silo Depot",
+            destination_yard="Rewari Goods Shed"
         )
         train6 = models.Train(
             rake_number="RORO/70018",
@@ -213,72 +215,24 @@ def auto_seed_if_empty():
         db.add_all([consignment1, consignment2, consignment3, consignment4, consignment5, consignment6, consignment7])
         db.commit()
 
-        # 7. Active Telemetry Journeys
+        # 7. Journeys: five trains moving from their start, two standing at a yard
         now = datetime.utcnow()
-        journey1 = models.Journey(
-            consignment_id=consignment1.id,
-            route_id=route_wdfc.id,
-            current_station_code="BRC",
-            status=models.JourneyStatus.halted,
-            progress_pct=38.5,
-            speed_kmph=0.0,
-            predicted_eta=now + timedelta(hours=5, minutes=15)
-        )
-        journey2 = models.Journey(
-            consignment_id=consignment2.id,
-            route_id=route_wdfc.id,
-            current_station_code="RE",
-            status=models.JourneyStatus.in_transit,
-            progress_pct=82.0,
-            speed_kmph=78.5,
-            predicted_eta=now + timedelta(hours=1, minutes=45)
-        )
-        journey3 = models.Journey(
-            consignment_id=consignment3.id,
-            route_id=route_edfc.id,
-            current_station_code="CNB",
-            status=models.JourneyStatus.halted,
-            progress_pct=48.2,
-            speed_kmph=0.0,
-            predicted_eta=now + timedelta(hours=7, minutes=50)
-        )
-        journey4 = models.Journey(
-            consignment_id=consignment4.id,
-            route_id=route_wdfc.id,
-            current_station_code="ST",
-            status=models.JourneyStatus.in_transit,
-            progress_pct=21.0,
-            speed_kmph=65.0,
-            predicted_eta=now + timedelta(hours=3, minutes=10)
-        )
-        journey5 = models.Journey(
-            consignment_id=consignment5.id,
-            route_id=route_wdfc.id,
-            current_station_code="ADI",
-            status=models.JourneyStatus.in_transit,
-            progress_pct=49.0,
-            speed_kmph=72.0,
-            predicted_eta=now + timedelta(hours=6, minutes=30)
-        )
-        journey6 = models.Journey(
-            consignment_id=consignment6.id,
-            route_id=route_wdfc.id,
-            current_station_code="BSR",
-            status=models.JourneyStatus.in_transit,
-            progress_pct=12.5,
-            speed_kmph=84.0,
-            predicted_eta=now + timedelta(hours=4, minutes=20)
-        )
-        journey7 = models.Journey(
-            consignment_id=consignment7.id,
-            route_id=route_edfc.id,
-            current_station_code="DDU",
-            status=models.JourneyStatus.in_transit,
-            progress_pct=15.0,
-            speed_kmph=68.0,
-            predicted_eta=now + timedelta(hours=8, minutes=10)
-        )
-        db.add_all([journey1, journey2, journey3, journey4, journey5, journey6, journey7])
+        journeys = [
+            models.Journey(consignment=c, route=r, predicted_eta=now)
+            for c, r in [
+                (consignment1, route_wdfc), (consignment2, route_wdfc), (consignment3, route_edfc),
+                (consignment4, route_wdfc), (consignment5, route_wdfc), (consignment6, route_wdfc),
+                (consignment7, route_edfc),
+            ]
+        ]
+        journey1, journey2, journey3 = journeys[:3]
+        db.add_all(journeys)
+        db.flush()
+        for j in journeys:
+            put_at_start(j)
+        for j, station, progress in ((journey1, "BRC", 26.2), (journey3, "CNB", 48.2)):
+            j.status = models.JourneyStatus.halted
+            j.progress_pct, j.speed_kmph, j.current_station_code = progress, 0.0, station
         db.commit()
 
         # Active Halts for Halted Rakes
@@ -297,6 +251,12 @@ def auto_seed_if_empty():
             start_time=now - timedelta(minutes=135)
         )
         db.add_all([halt1, halt3])
+        # Both trains were on time until they stopped
+        for j, minutes in ((journey1, 45), (journey3, 135)):
+            j.consignment.booking_date = now - timedelta(hours=8)
+            j.consignment.scheduled_arrival = planned_arrival(j, late_now=minutes)
+        db.flush()
+        add_windows(db, journeys)
         db.commit()
 
         # 8. Seed Initial Dual-Role Notifications
@@ -320,7 +280,7 @@ def auto_seed_if_empty():
             user_id=customer1.id,
             journey_id=journey1.id,
             severity="warning",
-            message="📦 CUSTOMER UPDATE: UltraTech Cement Rake #BCNA/28109 is currently halted at Vadodara Freight Yard. Revised ETA: 5h 15m.",
+            message="📦 CUSTOMER UPDATE: UltraTech Cement Rake #BCNA/28109 is currently halted at Vadodara Freight Yard. The expected arrival has been updated.",
             created_at=now - timedelta(minutes=15),
             is_read=False
         )
@@ -328,7 +288,7 @@ def auto_seed_if_empty():
             user_id=customer1.id,
             journey_id=journey3.id,
             severity="critical",
-            message="📦 CUSTOMER UPDATE: NTPC Coal Consignment on Rake #BOXNHL/31405 delayed at Kanpur Goods Yard (+168 mins delay).",
+            message="📦 CUSTOMER UPDATE: NTPC Coal Consignment on Rake #BOXNHL/31405 delayed at Kanpur Goods Yard.",
             created_at=now - timedelta(minutes=25),
             is_read=False
         )
@@ -336,7 +296,7 @@ def auto_seed_if_empty():
             user_id=customer2.id,
             journey_id=journey2.id,
             severity="info",
-            message="📦 CUSTOMER UPDATE: CONCOR Container Express #BLCA/60012 crossed Rewari Freight Terminal On Schedule. ETA: 1h 45m.",
+            message="📦 CUSTOMER UPDATE: CONCOR Container Express #BLCA/60012 passed Palanpur on time.",
             created_at=now - timedelta(minutes=5),
             is_read=False
         )

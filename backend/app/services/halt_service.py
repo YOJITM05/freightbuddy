@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.models import Journey, Consignment, Halt, HaltReason, Alert, User, JourneyStatus
 from app.schemas.halt import HaltOut, OperationalBoardEntry, LogHaltResponse
 from app.crud.dashboard import compute_delay_minutes, compute_status
+from app.services.arrival_service import add_windows
 
 
 def get_halt_reasons(db: Session) -> List[HaltReason]:
@@ -13,11 +14,9 @@ def get_halt_reasons(db: Session) -> List[HaltReason]:
 
 
 def get_operational_board(db: Session) -> List[OperationalBoardEntry]:
-    journeys = (
-        db.query(Journey)
-        .filter(Journey.status != JourneyStatus.completed)
-        .order_by(Journey.predicted_eta.asc())
-        .all()
+    journeys = sorted(
+        add_windows(db, db.query(Journey).filter(Journey.status != JourneyStatus.completed).all()),
+        key=lambda j: j.predicted_eta,
     )
 
     board = []
@@ -82,28 +81,10 @@ def log_halt(db: Session, journey_id: int, station_code: str, reason_id: int, lo
     journey.current_station_code = station_code
     journey.speed_kmph = 0.0
 
-    # ML Inference Re-calculation for dynamic ETA upon manual halt creation
-    try:
-        from app.ml.eta_predictor import predict_freight_eta
-        stations = sorted(journey.route.stations, key=lambda s: s.sequence_no) if journey.route and journey.route.stations else []
-        total_route_km = stations[-1].cumulative_km if stations else 1000.0
-        distance_remaining_km = max(1.0, total_route_km * (1.0 - ((journey.progress_pct or 0.0) / 100.0)))
-        cum_halt_min = sum(h.duration_minutes or 0 for h in journey.halts if h.duration_minutes) + 30.0
-
-        ml_res = predict_freight_eta(
-            distance_remaining_km=distance_remaining_km,
-            current_speed_kmh=0.0,
-            scheduled_duration_min=(total_route_km / 60.0) * 60.0,
-            cumulative_halt_delay_min=cum_halt_min,
-            rake_weight_tonnes=4500.0,
-            loco_hp=9000.0,
-            track_congestion_index=1.3,
-            weather_impact_factor=1.0,
-            base_scheduled_arrival=journey.consignment.scheduled_arrival if journey.consignment else None
-        )
-        journey.predicted_eta = datetime.fromisoformat(ml_res["predicted_eta_iso"].replace("Z", "+00:00"))
-    except Exception as e:
-        print(f"[ML HALT LOG WARNING]: {e}")
+    # The expected time follows from the stop just recorded
+    db.flush()
+    db.refresh(journey, ["halts"])
+    add_windows(db, [journey])
 
     # Generate Dual-Role Notifications (Customer & Control Room)
     rake_no = journey.train.rake_number if journey.train else f"Rake #{journey_id}"
@@ -115,7 +96,7 @@ def log_halt(db: Session, journey_id: int, station_code: str, reason_id: int, lo
         db.add(Alert(
             user_id=customer_id,
             journey_id=journey.id,
-            message=f"📦 CUSTOMER UPDATE: Shipment on Rake #{rake_no} halted at {station_code} ({reason.label}). Dynamic ML ETA recalculated.",
+            message=f"📦 CUSTOMER UPDATE: Shipment on Rake #{rake_no} halted at {station_code} ({reason.label}). The expected arrival has been updated.",
             created_at=datetime.utcnow()
         ))
 
@@ -179,7 +160,8 @@ def resolve_halt(db: Session, halt_id: int) -> HaltOut:
     # Update journey back to in_transit and restore cruising speed
     if halt.journey:
         halt.journey.status = JourneyStatus.in_transit
-        halt.journey.speed_kmph = 45.0
+        halt.journey.speed_kmph = 58.0
+        add_windows(db, [halt.journey])
 
         # Clear active halt alert notification
         customer_id = halt.journey.consignment.customer_id if halt.journey.consignment else None
