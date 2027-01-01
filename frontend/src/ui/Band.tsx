@@ -1,9 +1,11 @@
 import React from 'react';
 import { spot } from './motion';
+import { Hills } from './Hills';
 
-/** Blue page header. Children sit under the title. */
+/** Page header over soft hills. Children sit under the title. */
 export const Band: React.FC<{ title: React.ReactNode; lead?: React.ReactNode; action?: React.ReactNode; children?: React.ReactNode }> = ({ title, lead, action, children }) => (
   <header className="band" onPointerMove={spot}>
+    <Hills />
     <div className="band__top">
       <div>
         <h1>{title}</h1>

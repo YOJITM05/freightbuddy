@@ -71,3 +71,8 @@ export const TrainArt: React.FC<Props> = ({ kinds, moving = false, className = '
 export const EngineMark: React.FC = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="currentColor" /><path d="M5.5 5.500h9v4h-9z" fill="var(--eye, #fff)" /><circle cx="6.5" cy="13" r="1.2" fill="var(--eye, #fff)" /><circle cx="13.5" cy="13" r="1.2" fill="var(--eye, #fff)" /><path d="M5 18l1.5-2M15 18l-1.5-2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
 );
+
+/** One wagon from the side, for pins and lists. */
+export const WagonIcon: React.FC<{ kind: WagonKind }> = ({ kind }) => (
+  <svg viewBox="0 5 46 30" aria-hidden="true"><Body kind={kind} i={1} />{[9, 37].map((x) => <circle key={x} cx={x} cy="30" r="4" fill="#26304F" />)}</svg>
+);
