@@ -19,7 +19,7 @@ def get_token_for_user(email: str = "control@freightbuddy.com") -> str:
 
 
 def test_advance_simulation_tick():
-    response = client.post("/simulation/tick")
+    response = client.post("/simulation/tick", headers={"Authorization": f"Bearer {get_token_for_user()}"})
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "success"

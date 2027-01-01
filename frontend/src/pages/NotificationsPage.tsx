@@ -19,9 +19,10 @@ import { AlertSummaryResponse, AlertItem } from '../types/notification';
 
 interface NotificationsPageProps {
   token: string;
+  canControl: boolean;
 }
 
-export const NotificationsPage: React.FC<NotificationsPageProps> = ({ token }) => {
+export const NotificationsPage: React.FC<NotificationsPageProps> = ({ token, canControl }) => {
   const [data, setData] = useState<AlertSummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'critical' | 'warning' | 'unread'>('all');
@@ -102,14 +103,14 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({ token }) =
         </div>
 
         <div className="flex items-center gap-2.5">
-          <button
+          {canControl && (<button
             onClick={handleTriggerDemo}
             disabled={triggering}
             className="flex items-center gap-2 bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-glow-amber transition-all active:scale-95 disabled:opacity-50"
           >
             <Zap className="w-4 h-4" />
             {triggering ? 'Simulating...' : 'Trigger Live Demo Alert'}
-          </button>
+          </button>)}
 
           <button
             onClick={handleClearAll}

@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from app.database import SessionLocal, Base, engine
 from app import models
-from app.auth import hash_password
+from app.auth import hash_password, test_account_password
 
 def auto_seed_if_empty():
     Base.metadata.create_all(bind=engine)
@@ -16,25 +16,25 @@ def auto_seed_if_empty():
         customer1 = models.User(
             name="Yojit Mehrotra (UltraTech Logistics)",
             email="customer@freightbuddy.com",
-            password_hash=hash_password("password123"),
+            password_hash=hash_password(test_account_password(is_staff_account=False)),
             role=models.RoleType.customer
         )
         customer2 = models.User(
             name="CONCOR India Freight Dispatch",
             email="concor@freightbuddy.com",
-            password_hash=hash_password("password123"),
+            password_hash=hash_password(test_account_password(is_staff_account=False)),
             role=models.RoleType.customer
         )
         control = models.User(
             name="Western DFC Operations Controller",
             email="control@freightbuddy.com",
-            password_hash=hash_password("password123"),
+            password_hash=hash_password(test_account_password(is_staff_account=True)),
             role=models.RoleType.control_room
         )
         admin = models.User(
             name="FOIS System Administrator",
             email="admin@freightbuddy.com",
-            password_hash=hash_password("password123"),
+            password_hash=hash_password(test_account_password(is_staff_account=True)),
             role=models.RoleType.admin
         )
         db.add_all([customer1, customer2, control, admin])

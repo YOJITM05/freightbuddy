@@ -24,13 +24,17 @@ export const AppContent: React.FC = () => {
     navigate('/login');
   };
 
+  const isStaff = role === 'control_room' || role === 'admin';
+  const isAdmin = role === 'admin';
+
+  // Hiding pages is only for convenience. The server checks the role on every request.
   const navItems = [
     { path: '/dashboard', label: 'Fleet Overview', icon: Train, color: 'text-emerald-400', activeBg: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' },
     { path: '/tracking', label: 'Live GIS Tracking', icon: MapPin, color: 'text-sky-400', activeBg: 'bg-sky-500/10 border-sky-500/30 text-sky-300' },
     { path: '/halts', label: 'Halt Management', icon: AlertOctagon, color: 'text-amber-400', activeBg: 'bg-amber-500/10 border-amber-500/30 text-amber-300' },
     { path: '/analytics', label: 'Analytics & Intelligence', icon: BarChart3, color: 'text-purple-400', activeBg: 'bg-purple-500/10 border-purple-500/30 text-purple-300' },
     { path: '/notifications', label: 'Notifications', icon: Bell, color: 'text-rose-400', activeBg: 'bg-rose-500/10 border-rose-500/30 text-rose-300' },
-  ];
+  ].filter((item) => (item.path !== '/halts' || isStaff) && (item.path !== '/analytics' || isAdmin));
 
   return (
     <div className="min-h-screen bg-obsidian-950 text-slate-100 flex flex-col font-sans selection:bg-sky-500/30 selection:text-sky-200">
@@ -104,10 +108,10 @@ export const AppContent: React.FC = () => {
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/login" element={<LoginPage onLoginSuccess={login} />} />
           <Route path="/dashboard" element={<DashboardPage token={token} />} />
-          <Route path="/tracking" element={<LiveTrackingPage token={token} />} />
-          <Route path="/halts" element={<HaltManagementPage token={token} />} />
-          <Route path="/analytics" element={<AnalyticsPage token={token} />} />
-          <Route path="/notifications" element={<NotificationsPage token={token} />} />
+          <Route path="/tracking" element={<LiveTrackingPage token={token} canControl={isStaff} />} />
+          <Route path="/halts" element={isStaff ? <HaltManagementPage token={token} /> : <Navigate to="/dashboard" replace />} />
+          <Route path="/analytics" element={isAdmin ? <AnalyticsPage token={token} /> : <Navigate to="/dashboard" replace />} />
+          <Route path="/notifications" element={<NotificationsPage token={token} canControl={isStaff} />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </main>

@@ -58,9 +58,17 @@
 - Speed and distance carry about 99% of the feature importance, and the target is generated from those same features plus noise. The model has recovered the generating formula; the score says little about accuracy on real freight data.
 - Not done yet: a baseline model (median or linear regression), a time-based split, error analysis, and evaluation on real data.
 
-## 📦 Deployment status
+## 📦 Deployment
 
-The repository includes a Vercel serverless configuration (`vercel.json`, `api/index.py`). A public demo is not deployed at the moment; run it locally with the steps below.
+The repository includes a Vercel configuration (`vercel.json`, `api/index.py`). Set these environment variables in the Vercel project before you deploy:
+
+| Variable | What it is |
+| :--- | :--- |
+| `JWT_SECRET` | Long random text that signs logins |
+| `CUSTOMER_PASSWORD` | Password for the two customer test accounts |
+| `STAFF_PASSWORD` | Password for the control room and admin test accounts |
+
+Without them the site still starts, but nobody can log in to the test accounts. The online database is temporary, so halts and alerts go back to the sample data from time to time.
 
 ---
 
@@ -77,6 +85,9 @@ cd backend
 
 # Install Python dependencies
 pip install -r requirements.txt
+
+# Create a private login key in backend/.env (not uploaded to GitHub). On Vercel, add JWT_SECRET in the project settings instead
+python -c "import secrets; open('.env', 'a').write('JWT_SECRET=' + secrets.token_hex(32) + '\n')"
 
 # Seed authentic 7-train dataset & users
 python seed.py
@@ -109,10 +120,10 @@ python -m pytest tests/
 
 | Role | Email | Password | Access Level |
 | :--- | :--- | :--- | :--- |
-| **Control Room Controller** | `control@freightbuddy.com` | `password123` | Operational Control & Full Fleet GIS Telemetry |
-| **Freight Customer (Shipper)** | `customer@freightbuddy.com` | `password123` | Customer-Specific Consignments & ETA Alerts |
-| **CONCOR Freight Dispatch** | `concor@freightbuddy.com` | `password123` | EXIM Container Fleet Tracking |
-| **FOIS Administrator** | `admin@freightbuddy.com` | `password123` | System Administration & Config |
+| **Control Room Controller** | `control@freightbuddy.com` | `password123` (local only) | Operational Control & Full Fleet GIS Telemetry |
+| **Freight Customer (Shipper)** | `customer@freightbuddy.com` | `password123` (local only) | Customer-Specific Consignments & ETA Alerts |
+| **CONCOR Freight Dispatch** | `concor@freightbuddy.com` | `password123` (local only) | EXIM Container Fleet Tracking |
+| **FOIS Administrator** | `admin@freightbuddy.com` | `password123` (local only) | System Administration & Config |
 
 ---
 

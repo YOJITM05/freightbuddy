@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import List
 from sqlalchemy.orm import Session
+from app.auth import is_staff
 from app.models import Alert, Journey, Consignment, Train, User
 from app.schemas.notification import AlertItem, AlertSummaryResponse
 
@@ -60,9 +61,12 @@ def get_user_notifications(db: Session, user_id: int) -> AlertSummaryResponse:
     )
 
 
-def acknowledge_notification(db: Session, alert_id: int) -> bool:
+def acknowledge_notification(db: Session, alert_id: int, user: User) -> bool:
     alert = db.query(Alert).filter(Alert.id == alert_id).first()
     if not alert:
+        return False
+    # Same rule as the alert list. "Not found" hides that the alert exists.
+    if not is_staff(user) and alert.user_id not in (user.id, None):
         return False
     alert.is_read = True
     db.commit()
