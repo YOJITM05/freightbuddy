@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Arrivals, ArrivalTrain, askWhatIf, Conditions, fetchArrivals, WhatIf } from '../api/arrivals';
+import { HowItLearns } from '../components/HowItLearns';
 import { ModelDialog } from '../components/ModelDialog';
 import { both, clock, describe, duration, parseTime } from '../lib/format';
 import { Band, Loading, Problem } from '../ui/Band';
+import { Choices } from '../ui/motion';
 import './arrivals.css';
 
 const HOUR = 3_600_000;
@@ -99,7 +101,16 @@ const Try: React.FC<{ train: ArrivalTrain }> = ({ train }) => {
 export default function ArrivalsPage() {
   const [data, setData] = useState<Arrivals | null>(null);
   const [failed, setFailed] = useState(false);
-  const [picked, setPicked] = useState<number | null>(null);
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'learn' ? 'learn' : 'trains';
+  const picked = Number(params.get('train')) || null;
+  const go = (next: { tab?: string; train?: number }) => setParams((old) => {
+    const p = new URLSearchParams(old);
+    if (next.tab) p.set('tab', next.tab);
+    if (next.train) p.set('train', String(next.train));
+    return p;
+  }, { replace: true });
+  const setPicked = (id: number) => go({ train: id });
   const [showModel, setShowModel] = useState(false);
 
   const load = useCallback(() => {
@@ -122,12 +133,16 @@ export default function ArrivalsPage() {
         lead="When each sample train should arrive, how sure the model is, and why."
         action={<button type="button" className="btn btn--amber" onClick={() => setShowModel(true)}>How good is it?</button>}
       />
+      <div className="tools">
+        <Choices<'trains' | 'learn'> label="What to show" value={tab} onChange={(t) => go({ tab: t })} options={[{ key: 'trains', label: 'Trains' }, { key: 'learn', label: 'How it learns' }]} />
+      </div>
+      {tab === 'learn' && data && <HowItLearns trains={trains} train={train} onPick={setPicked} />}
       {failed && <Problem text="Arrivals could not be loaded. Check your connection, then try again." onRetry={load} />}
       {!data && !failed && <Loading text="Working out the arrivals" />}
       {data && !data.model_ready && <p className="note">The prediction model is not available, so only simple expected times are shown.</p>}
-      {data && !trains.length && <div className="empty"><h2>No trains on the way</h2><p>Arrivals appear here when a train is running.</p></div>}
+      {tab === 'trains' && data && !trains.length && <div className="empty"><h2>No trains on the way</h2><p>Arrivals appear here when a train is running.</p></div>}
 
-      {data && trains.length > 0 && (
+      {tab === 'trains' && data && trains.length > 0 && (
         <>
           {data.close_arrivals.length > 0 && (
             <section className="panel close">

@@ -5,9 +5,10 @@ from app.auth import get_current_user
 from app.crud.dashboard import LATE_AFTER_MINUTES, compute_delay_minutes, compute_status
 from app.database import get_db
 from app.ml.arrival_model import get_card, get_model
+from app.ml.forest import get_learning_card
 from app.models import User
 from app.schemas.arrival import ArrivalsResponse, WhatIfRequest, WhatIfResponse
-from app.services.arrival_service import WEATHER, close_arrivals, destination, km_left, what_if, window_fields
+from app.services.arrival_service import WEATHER, close_arrivals, destination, forest_vote, km_left, what_if, window_fields
 from app.services.journey_service import get_active_journeys_for_user
 
 router = APIRouter(prefix="/arrivals", tags=["Arrival prediction"])
@@ -54,3 +55,21 @@ def try_conditions(req: WhatIfRequest, current_user: User = Depends(get_current_
 def model_card(current_user: User = Depends(get_current_user)):
     """How the model was made and how well it did on trips it had not seen."""
     return get_card()
+
+
+@router.get("/learning")
+def learning_card(current_user: User = Depends(get_current_user)):
+    """The statistics of the training trips, and the random forest compared with the main model."""
+    return get_learning_card()
+
+
+@router.get("/{journey_id}/forest")
+def trees_for_one_train(journey_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """What each tree of the random forest says about one train."""
+    journey = next((j for j in get_active_journeys_for_user(db, current_user) if j.id == journey_id), None)
+    if not journey:
+        raise HTTPException(status_code=404, detail="Train not found")
+    answer = forest_vote(db, journey)
+    if answer is None:
+        raise HTTPException(status_code=503, detail="The random forest is not available")
+    return answer

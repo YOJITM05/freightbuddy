@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.crud import dashboard as rules
 from app.ml.arrival_model import predict_many
+from app.ml.forest import ask_the_trees
 from app.ml.train_arrival_model import POINTS, chance_above
 from app.ml.trips import PLANNED_KMH, STOP_KINDS
 from app.models import Journey
@@ -153,6 +154,16 @@ def what_if(db: Session, journey: Journey, stop_minutes: float, speed_kmh: float
                is_stopped=0.0, stopped_for_min=0.0, stop_kind=0.0)
     r = predict_many([row])[0]
     return window(r["points"], r["reasons"], journey.consignment.scheduled_arrival) if r else None
+
+
+def forest_vote(db: Session, journey: Journey):
+    """The random forest's view of a train, next to the main model's most likely delay."""
+    row = describe_train(journey, _active_positions(db))
+    answer = ask_the_trees(row)
+    if answer:
+        main = predict_many([row])[0]
+        answer["main_model_min"] = round(main["points"][2], 1) if main else None
+    return answer
 
 
 def _spread(journey: Journey) -> np.ndarray:

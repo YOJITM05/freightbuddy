@@ -11,6 +11,12 @@ For each train the model predicts how many more minutes it will lose, or make up
 
 Trips are split by date. The model learns from the oldest 70%, its window is set on the next 15%, and it is scored on the newest 15%. It is compared with three simple guesses. If it can't beat them on recorded trips, use the best simple guess instead.
 
+## The random forest beside it
+
+`backend/app/ml/forest.py` trains a random forest of 100 trees on the same trips. The "How it learns" tab on the Arrivals page shows it, with the mean, median, mode and variance of the trips and of the trees' answers.
+
+On the same unseen moments the main model (gradient boosting) has the smaller average miss, 54.6 against 57.4 minutes, so it gives the arrival times. The forest is better at avoiding very big misses: RMSE 86.7 against 88.8 minutes, and 20.6% of the variance explained against 16.8%. Its settings were chosen on the middle 15% of trips, not on the test trips.
+
 ## What is assumed
 
 There are no recorded trips yet, so a program plays out 12,000 of them kilometre by kilometre. These numbers are our assumptions, not railway figures:
@@ -59,6 +65,7 @@ Then, with Python 3.12 and the packages in `backend/requirements.txt`:
 ```bash
 cd backend
 python -m app.ml.train_arrival_model --trips trips.csv
+python -m app.ml.forest --trips trips.csv
 python -m pytest
 ```
 

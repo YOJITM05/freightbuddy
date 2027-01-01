@@ -1,0 +1,362 @@
+{
+  "data": "12,000 computer-made trips",
+  "simulated": true,
+  "trees": 100,
+  "planned_kmh": 50.0,
+  "rows": {
+    "learn": 57137,
+    "test": 12305
+  },
+  "delays": {
+    "count": 8399,
+    "mean": 42.9,
+    "median": 19.6,
+    "mode_from": 15.0,
+    "mode_to": 30.0,
+    "variance": 21296,
+    "std": 145.9,
+    "within_one_std_pct": 75,
+    "bins": [
+      {
+        "from": -240.0,
+        "to": -225.0,
+        "count": 134
+      },
+      {
+        "from": -225.0,
+        "to": -210.0,
+        "count": 32
+      },
+      {
+        "from": -210.0,
+        "to": -195.0,
+        "count": 53
+      },
+      {
+        "from": -195.0,
+        "to": -180.0,
+        "count": 60
+      },
+      {
+        "from": -180.0,
+        "to": -165.0,
+        "count": 87
+      },
+      {
+        "from": -165.0,
+        "to": -150.0,
+        "count": 93
+      },
+      {
+        "from": -150.0,
+        "to": -135.0,
+        "count": 142
+      },
+      {
+        "from": -135.0,
+        "to": -120.0,
+        "count": 140
+      },
+      {
+        "from": -120.0,
+        "to": -105.0,
+        "count": 189
+      },
+      {
+        "from": -105.0,
+        "to": -90.0,
+        "count": 233
+      },
+      {
+        "from": -90.0,
+        "to": -75.0,
+        "count": 251
+      },
+      {
+        "from": -75.0,
+        "to": -60.0,
+        "count": 328
+      },
+      {
+        "from": -60.0,
+        "to": -45.0,
+        "count": 401
+      },
+      {
+        "from": -45.0,
+        "to": -30.0,
+        "count": 417
+      },
+      {
+        "from": -30.0,
+        "to": -15.0,
+        "count": 494
+      },
+      {
+        "from": -15.0,
+        "to": 0.0,
+        "count": 460
+      },
+      {
+        "from": 0.0,
+        "to": 15.0,
+        "count": 507
+      },
+      {
+        "from": 15.0,
+        "to": 30.0,
+        "count": 539
+      },
+      {
+        "from": 30.0,
+        "to": 45.0,
+        "count": 393
+      },
+      {
+        "from": 45.0,
+        "to": 60.0,
+        "count": 370
+      },
+      {
+        "from": 60.0,
+        "to": 75.0,
+        "count": 307
+      },
+      {
+        "from": 75.0,
+        "to": 90.0,
+        "count": 286
+      },
+      {
+        "from": 90.0,
+        "to": 105.0,
+        "count": 277
+      },
+      {
+        "from": 105.0,
+        "to": 120.0,
+        "count": 238
+      },
+      {
+        "from": 120.0,
+        "to": 135.0,
+        "count": 228
+      },
+      {
+        "from": 135.0,
+        "to": 150.0,
+        "count": 171
+      },
+      {
+        "from": 150.0,
+        "to": 165.0,
+        "count": 165
+      },
+      {
+        "from": 165.0,
+        "to": 180.0,
+        "count": 165
+      },
+      {
+        "from": 180.0,
+        "to": 195.0,
+        "count": 146
+      },
+      {
+        "from": 195.0,
+        "to": 210.0,
+        "count": 114
+      },
+      {
+        "from": 210.0,
+        "to": 225.0,
+        "count": 113
+      },
+      {
+        "from": 225.0,
+        "to": 240.0,
+        "count": 105
+      },
+      {
+        "from": 240.0,
+        "to": 255.0,
+        "count": 97
+      },
+      {
+        "from": 255.0,
+        "to": 270.0,
+        "count": 70
+      },
+      {
+        "from": 270.0,
+        "to": 285.0,
+        "count": 73
+      },
+      {
+        "from": 285.0,
+        "to": 300.0,
+        "count": 71
+      },
+      {
+        "from": 300.0,
+        "to": 315.0,
+        "count": 51
+      },
+      {
+        "from": 315.0,
+        "to": 330.0,
+        "count": 42
+      },
+      {
+        "from": 330.0,
+        "to": 345.0,
+        "count": 34
+      },
+      {
+        "from": 345.0,
+        "to": 360.0,
+        "count": 48
+      },
+      {
+        "from": 360.0,
+        "to": 375.0,
+        "count": 28
+      },
+      {
+        "from": 375.0,
+        "to": 390.0,
+        "count": 38
+      },
+      {
+        "from": 390.0,
+        "to": 405.0,
+        "count": 17
+      },
+      {
+        "from": 405.0,
+        "to": 420.0,
+        "count": 22
+      },
+      {
+        "from": 420.0,
+        "to": 435.0,
+        "count": 20
+      },
+      {
+        "from": 435.0,
+        "to": 450.0,
+        "count": 20
+      },
+      {
+        "from": 450.0,
+        "to": 465.0,
+        "count": 9
+      },
+      {
+        "from": 465.0,
+        "to": 480.0,
+        "count": 121
+      }
+    ]
+  },
+  "compared": [
+    {
+      "name": "Gradient boosting",
+      "average_miss_min": 54.6,
+      "rmse_min": 88.8,
+      "variance_explained_pct": 16.8
+    },
+    {
+      "name": "Random forest",
+      "average_miss_min": 57.4,
+      "rmse_min": 86.7,
+      "variance_explained_pct": 20.6
+    },
+    {
+      "name": "One tree alone",
+      "average_miss_min": 60.3,
+      "rmse_min": 90.5,
+      "variance_explained_pct": 13.6
+    },
+    {
+      "name": "Always the median",
+      "average_miss_min": 62.5,
+      "rmse_min": 99.2,
+      "variance_explained_pct": -3.8
+    },
+    {
+      "name": "Always the mean",
+      "average_miss_min": 65.4,
+      "rmse_min": 97.3,
+      "variance_explained_pct": -0.0
+    }
+  ],
+  "by_trees": [
+    {
+      "trees": 1,
+      "average_miss_min": 60.3
+    },
+    {
+      "trees": 2,
+      "average_miss_min": 58.5
+    },
+    {
+      "trees": 5,
+      "average_miss_min": 57.8
+    },
+    {
+      "trees": 10,
+      "average_miss_min": 57.6
+    },
+    {
+      "trees": 25,
+      "average_miss_min": 57.5
+    },
+    {
+      "trees": 50,
+      "average_miss_min": 57.4
+    },
+    {
+      "trees": 100,
+      "average_miss_min": 57.4
+    }
+  ],
+  "influence": [
+    {
+      "label": "Weather score, 1 clear to 1.5 worst",
+      "pct": 34.8
+    },
+    {
+      "label": "Distance left",
+      "pct": 34.5
+    },
+    {
+      "label": "Speed",
+      "pct": 12.7
+    },
+    {
+      "label": "Engine power",
+      "pct": 8.0
+    },
+    {
+      "label": "Stopped for",
+      "pct": 3.2
+    },
+    {
+      "label": "Eastern corridor",
+      "pct": 2.7
+    },
+    {
+      "label": "Load",
+      "pct": 1.8
+    },
+    {
+      "label": "Track score, 1 empty to 5 full",
+      "pct": 1.0
+    },
+    {
+      "label": "Kind of stop",
+      "pct": 0.7
+    }
+  ]
+}
