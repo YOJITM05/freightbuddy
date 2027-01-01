@@ -1,11 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { CloudFog, Hand, Pause, Play } from 'lucide-react';
 import { useTrackingMap } from '../hooks/useTrackingMap';
 import { LiveTrackingMap } from '../components/LiveTrackingMap';
-import { StatusLegend } from '../components/StatusLegend';
-import { SimulationToolbar } from '../components/SimulationToolbar';
-import { MLMetricsModal } from '../components/MLMetricsModal';
+import { ModelDialog } from '../components/ModelDialog';
+import { RestartDemo } from '../components/RestartDemo';
+import { Loading, Problem } from '../ui/Band';
+import { toast } from '../ui/toast';
 import { triggerSimulationTick, injectSimulationHalt, updateSimulationSpeed } from '../api/simulation';
-import { Radio } from 'lucide-react';
+import { clock, corridor, describe } from '../lib/format';
 
 interface Props {
   token: string;
@@ -13,112 +16,125 @@ interface Props {
 }
 
 export const LiveTrackingPage: React.FC<Props> = ({ token, canControl }) => {
-  const { markers, routes, loading, error, filterStatus, setFilterStatus, refetch } = useTrackingMap(token);
+  const { markers, routes, loading, error, refetch } = useTrackingMap(token);
+  const [params] = useSearchParams();
+  const [selectedId, setSelectedId] = useState<number | null>(Number(params.get('train')) || null);
   const [isSimulating, setIsSimulating] = useState<boolean>(true);
-  const [isMLModalOpen, setIsMLModalOpen] = useState<boolean>(false);
-  const [weatherFactor, setWeatherFactor] = useState<number>(1.0);
+  const [showModel, setShowModel] = useState<boolean>(false);
+  const [foggy, setFoggy] = useState<Set<number>>(new Set());
+  const list = useRef<HTMLUListElement>(null);
 
-  // Live simulation ticker. Each pass runs the backend ML tick (advances every
-  // rake's ML-interpolated position + fresh ETA) then re-pulls the map. The CSS
-  // `transition` on train markers glides the dots between these updates, so a
-  // ~1.5s cadence already looks like continuous motion at 60fps.
+  // Each pass moves every train on the server, then loads the new positions. The
+  // marker glides between them. It waits for the last answer, so a slow server is
+  // never sent a pile of requests, and it rests while the tab is hidden.
   useEffect(() => {
-    let interval: any = null;
-    if (isSimulating && canControl) {
-      interval = setInterval(async () => {
+    if (!isSimulating || !canControl) return;
+    let timer = 0, over = false;
+    const pass = async () => {
+      if (!document.hidden) {
         try {
           await triggerSimulationTick();
-          refetch(); // Reload map markers & updated ML ETAs
+          if (!over) await refetch();
         } catch (err) {
-          console.warn("Simulation tick warning:", err);
+          console.warn('Simulation tick failed:', err);
         }
-      }, 1500);
-    }
-    return () => {
-      if (interval) clearInterval(interval);
+      }
+      if (!over) timer = window.setTimeout(pass, 1500);
     };
+    timer = window.setTimeout(pass, 1500);
+    return () => { over = true; clearTimeout(timer); };
   }, [isSimulating, canControl, refetch]);
 
-  const handleInjectHalt = async () => {
-    if (markers.length > 0) {
-      const targetJourney = markers[0].journey_id;
-      try {
-        await injectSimulationHalt(targetJourney, 25, "Signal Delay");
-        refetch();
-      } catch (err) {
-        console.error("Failed to inject halt:", err);
-      }
+  useEffect(() => {
+    list.current?.querySelector('[aria-expanded="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [selectedId]);
+
+  const selected = markers.find((m) => m.journey_id === selectedId);
+
+  const hold = async () => {
+    if (!selected) return;
+    try {
+      await injectSimulationHalt(selected.journey_id, 25, 'Signal delay');
+      refetch();
+      toast(`${selected.rake_number} is now held at a signal. Clear it on the Stops page.`);
+    } catch {
+      toast(`${selected.rake_number} could not be held. Try again.`, true);
     }
   };
 
-  const handleToggleWeather = async () => {
-    const newFactor = weatherFactor > 1.0 ? 1.0 : 1.35;
-    setWeatherFactor(newFactor);
-    if (markers.length > 0) {
-      const targetJourney = markers[0].journey_id;
-      try {
-        await updateSimulationSpeed(targetJourney, newFactor > 1.0 ? 35.0 : 75.0, newFactor);
-        refetch();
-      } catch (err) {
-        console.error("Failed to update weather/speed:", err);
-      }
+  const toggleFog = async () => {
+    if (!selected) return;
+    const clearing = foggy.has(selected.journey_id);
+    try {
+      await updateSimulationSpeed(selected.journey_id, clearing ? 75 : 35, clearing ? 1 : 1.35);
+      setFoggy((old) => { const all = new Set(old); clearing ? all.delete(selected.journey_id) : all.add(selected.journey_id); return all; });
+      refetch();
+      toast(clearing ? `Fog cleared. ${selected.rake_number} is back to 75 km/h.` : `${selected.rake_number} slowed to 35 km/h in fog.`);
+    } catch {
+      toast('The weather could not be changed. Try again.', true);
     }
   };
+
+  if (loading) return <Loading text="Finding the trains" />;
+  if (!routes.length && error) return <Problem text={error} onRetry={refetch} />;
 
   return (
-    <div className="p-6 md:p-8 space-y-6 max-w-7xl mx-auto">
-      {/* Top Header Banner */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 glass-panel p-6 rounded-2xl border border-slate-800/80 shadow-glass-panel">
+    <>
+      <div className="headline">
         <div>
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 shadow-glow-emerald">
-              <Radio className="w-5 h-5 animate-pulse text-emerald-400" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">Geographic Live Train Telemetry Map</h1>
-                <span className="badge-neon-sky text-[10px] uppercase font-mono px-2 py-0.5 rounded-md font-bold">GIS Active</span>
-              </div>
-              <p className="text-sm text-slate-400 font-sans mt-0.5">
-                Real-time DFC corridor positions powered by Machine Learning ETA Prediction Engine
-              </p>
-            </div>
+          <h1>Map</h1>
+          <p>{canControl ? (isSimulating ? 'Sample trains are moving at demo speed.' : 'Trains are paused.') : 'Positions update every 15 seconds.'} <button type="button" className="link" onClick={() => setShowModel(true)}>How arrival times are predicted</button></p>
+        </div>
+        {canControl && (
+          <div className="row">
+            <button type="button" className="btn btn--amber" onClick={() => setIsSimulating(!isSimulating)}>
+              {isSimulating ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}{isSimulating ? 'Pause trains' : 'Move trains'}
+            </button>
+            <RestartDemo onDone={refetch} />
           </div>
-        </div>
-
-        <StatusLegend activeFilter={filterStatus} onSelectFilter={setFilterStatus} />
+        )}
       </div>
+      {error && <Problem text={`${error} What you see may be out of date.`} onRetry={refetch} />}
 
-      {/* Live Telemetry Simulation Control Bar */}
-      <SimulationToolbar
-        canControl={canControl}
-        isRunning={isSimulating}
-        onTogglePlay={() => setIsSimulating(!isSimulating)}
-        onInjectHalt={handleInjectHalt}
-        onToggleWeather={handleToggleWeather}
-        onOpenMLMetrics={() => setIsMLModalOpen(true)}
-        weatherFactor={weatherFactor}
-      />
-
-      {/* Map Display */}
-      {loading ? (
-        <div className="h-[620px] glass-panel rounded-2xl flex flex-col items-center justify-center text-slate-400 border border-slate-800/80 space-y-3">
-          <div className="w-8 h-8 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
-          <span className="font-mono text-xs">Fetching spatial GIS coordinates & ML predictions...</span>
-        </div>
-      ) : error ? (
-        <div className="p-6 badge-neon-rose rounded-2xl text-rose-300 text-center font-mono text-xs">
-          {error}
-        </div>
-      ) : (
-        <LiveTrackingMap markers={markers} routes={routes} />
-      )}
-
-      {/* ML Model Transparency Modal */}
-      <MLMetricsModal
-        isOpen={isMLModalOpen}
-        onClose={() => setIsMLModalOpen(false)}
-      />
-    </div>
+      <div className="track">
+        <LiveTrackingMap markers={markers} routes={routes} selectedId={selectedId} onSelect={setSelectedId} />
+        <section className="track__side" aria-label="Trains on the map">
+          {markers.length === 0 && <div className="empty"><p>Every train has arrived.{canControl ? ' Press Restart demo to send them out again.' : ''}</p></div>}
+          <ul ref={list}>
+            {markers.map((m) => {
+              const d = describe(m.status, m.delay_minutes), on = m.journey_id === selectedId;
+              return (
+                <li key={m.journey_id} className={on ? 'is-on' : ''}>
+                  <button type="button" aria-expanded={on} onClick={() => setSelectedId(on ? null : m.journey_id)}>
+                    <b>{m.rake_number}</b><span className={`tag tone-${d.tone}`}>{d.label}</span>
+                    <span className="track__cargo">{m.commodity}</span>
+                  </button>
+                  {on && (
+                    <div className="track__more">
+                      <dl>
+                        <div><dt>Now expected</dt><dd>{clock(m.predicted_eta)}</dd></div>
+                        <div><dt>Near</dt><dd>{m.current_station_name}</dd></div>
+                        <div><dt>Line</dt><dd>{corridor(m.route_name).name}</dd></div>
+                        <div><dt>Distance done</dt><dd>{Math.round(m.progress_pct)}%</dd></div>
+                        {m.active_halt_reason && <div><dt>Stopped for</dt><dd>{m.active_halt_reason}</dd></div>}
+                      </dl>
+                      {canControl && (
+                        <div className="row">
+                          {!d.stopped && <button type="button" className="btn btn--line btn--small" onClick={hold}><Hand aria-hidden="true" />Hold 25 min</button>}
+                          <button type="button" className="btn btn--line btn--small" aria-pressed={foggy.has(m.journey_id)} onClick={toggleFog}><CloudFog aria-hidden="true" />{foggy.has(m.journey_id) ? 'Clear fog' : 'Add fog'}</button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </div>
+      {showModel && <ModelDialog onClose={() => setShowModel(false)} />}
+    </>
   );
 };
+
+export default LiveTrackingPage;

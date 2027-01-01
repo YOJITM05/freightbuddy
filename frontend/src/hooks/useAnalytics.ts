@@ -42,35 +42,8 @@ export function useAnalytics(token: string | null): UseAnalyticsResult {
         setError(null);
       } catch (err) {
         if (!isMounted.current) return;
-        console.warn("Analytics API unavailable, using telemetry fallback:", err);
-        setError(null);
-        setLastUpdated(new Date());
-        setData({
-          kpi: {
-            total_active_journeys: 5,
-            delayed_count: 2,
-            critical_count: 1,
-            on_time_count: 2,
-            average_delay_minutes: 48.5,
-            halts_logged_today: 4,
-            on_time_performance_pct: 78.4
-          },
-          halt_reason_breakdown: [
-            { reason_id: 1, label: "Crew Changeover & Loco Inspection", category: "Operational", halt_count: 8, total_delay_minutes: 360 },
-            { reason_id: 2, label: "Precedence Crossing for Express Trains", category: "Technical", halt_count: 6, total_delay_minutes: 240 },
-            { reason_id: 3, label: "Yard Bottleneck & Congestion", category: "Operational", halt_count: 5, total_delay_minutes: 410 }
-          ],
-          corridor_performance: [
-            { route_id: 1, corridor_name: "Western DFC (JNPT–Dadri)", journey_count: 3, average_delay_minutes: 25.0, on_time_performance_pct: 85.0 },
-            { route_id: 2, corridor_name: "Eastern DFC (DDU–Dadri)", journey_count: 2, average_delay_minutes: 84.0, on_time_performance_pct: 68.0 }
-          ],
-          commodity_split: [
-            { commodity: "Thermal Coal", journey_count: 2, percentage_of_fleet: 40.0 },
-            { commodity: "Portland Cement", journey_count: 1, percentage_of_fleet: 20.0 },
-            { commodity: "CONCOR EXIM Containers", journey_count: 1, percentage_of_fleet: 20.0 },
-            { commodity: "High Speed Diesel (HSD)", journey_count: 1, percentage_of_fleet: 20.0 }
-          ]
-        });
+        console.error("Analytics request failed:", err);
+        setError("Reports could not be loaded. Check your connection, then try again.");
       } finally {
         if (isMounted.current) setIsLoading(false);
       }

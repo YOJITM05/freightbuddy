@@ -16,6 +16,7 @@ from datetime import datetime, time
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.crud.dashboard import compute_status
 from app.models import Journey, Consignment, Train, Route, Halt, HaltReason
 
 CRITICAL_DELAY_MINUTES = 120
@@ -46,8 +47,10 @@ def get_kpi_summary(db: Session) -> dict:
             "on_time_performance_pct": 0.0,
         }
 
-    delayed = sum(1 for j in journeys if getattr(j, "status", None) == "Delayed")
-    critical = sum(1 for j in journeys if getattr(j, "status", None) in ("Critical", "Halted"))
+    # Same rule as the train list: a stopped train, or one 2 hours late, is critical.
+    statuses = [compute_status(j) for j in journeys if j.predicted_eta and j.consignment.scheduled_arrival]
+    delayed = statuses.count("Delayed")
+    critical = statuses.count("Critical") + statuses.count("halted")
     on_time = total - delayed - critical
 
     delay_minutes = []
