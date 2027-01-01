@@ -78,6 +78,9 @@ cd backend
 # Install Python dependencies
 pip install -r requirements.txt
 
+# Create a private login key in backend/.env (not uploaded to GitHub). On Vercel, add JWT_SECRET in the project settings instead
+python -c "import secrets; open('.env', 'a').write('JWT_SECRET=' + secrets.token_hex(32) + '\n')"
+
 # Seed authentic 7-train dataset & users
 python seed.py
 

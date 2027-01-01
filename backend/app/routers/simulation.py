@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session, joinedload
 from datetime import datetime, timedelta
 import math
 from app.database import get_db
-from app.auth import get_current_user
+from app.auth import get_current_user, require_staff
 from app.models import User, Journey, Route, RouteStation, Halt, HaltReason, Alert, RoleType, Consignment
 from app.ml.eta_predictor import predict_freight_eta, get_model_and_metadata
 
@@ -75,7 +75,7 @@ def get_ml_metrics(current_user: User = Depends(get_current_user)):
 
 
 @router.post("/tick")
-def advance_simulation_tick(db: Session = Depends(get_db)):
+def advance_simulation_tick(current_user: User = Depends(require_staff), db: Session = Depends(get_db)):
     """
     Advances all active journeys along their route polylines, updating current lat/long,
     progress %, speed, and invoking the scikit-learn ML engine to predict updated ETAs live.
@@ -164,7 +164,7 @@ def advance_simulation_tick(db: Session = Depends(get_db)):
 
 
 @router.post("/inject-halt")
-def inject_simulation_halt(journey_id: int, halt_minutes: int = 25, reason: str = "Signal Hold", db: Session = Depends(get_db)):
+def inject_simulation_halt(journey_id: int, halt_minutes: int = 25, reason: str = "Signal Hold", current_user: User = Depends(require_staff), db: Session = Depends(get_db)):
     """
     Injects a live halt delay into a specific train journey, triggering immediate ML ETA re-calculation
     and notifying both Control Room controllers and the relevant Freight Customer.
@@ -239,7 +239,7 @@ def inject_simulation_halt(journey_id: int, halt_minutes: int = 25, reason: str 
 
 
 @router.post("/update-speed")
-def update_simulation_speed(journey_id: int, speed_kmh: float = 40.0, weather_factor: float = 1.0, db: Session = Depends(get_db)):
+def update_simulation_speed(journey_id: int, speed_kmh: float = 40.0, weather_factor: float = 1.0, current_user: User = Depends(require_staff), db: Session = Depends(get_db)):
     """
     Updates live operating speed or weather conditions for a journey.
     """
@@ -250,7 +250,7 @@ def update_simulation_speed(journey_id: int, speed_kmh: float = 40.0, weather_fa
 
 
 @router.post("/reset")
-def reset_simulation(db: Session = Depends(get_db)):
+def reset_simulation(current_user: User = Depends(require_staff), db: Session = Depends(get_db)):
     """
     Resets the live simulation for a fresh demo run: every journey is put back
     in transit, spread across the corridor at staggered progress, in-memory

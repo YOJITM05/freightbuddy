@@ -1,4 +1,5 @@
 import os
+import secrets
 import bcrypt
 from datetime import datetime, timedelta
 from typing import Callable
@@ -9,9 +10,15 @@ from jose import JWTError, jwt
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import User
+from app.models import User, RoleType
 
-SECRET_KEY = os.getenv("JWT_SECRET", "dev-secret-freightbuddy-key-2026")
+# Anyone who knows this key can sign a token for any user, so it must never be
+# written in the code. Without JWT_SECRET a random key is used: that is safe, but
+# everyone has to log in again after a restart.
+SECRET_KEY = os.getenv("JWT_SECRET")
+if not SECRET_KEY:
+    SECRET_KEY = secrets.token_hex(32)
+    print("[AUTH WARNING]: JWT_SECRET is not set. Using a temporary key for this run.")
 ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_HOURS = 12
 
@@ -34,8 +41,7 @@ def verify_password(plain: str, hashed: str) -> bool:
         return bcrypt.checkpw(plain_bytes, hashed_bytes)
     except Exception as e:
         print(f"[AUTH VERIFY ERROR]: {e}")
-        # Fallback for plain demo comparison if unhashed
-        return plain == hashed
+        return False
 
 
 def create_access_token(user_id: int, role: str) -> str:
@@ -50,15 +56,6 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    if token and token.startswith("demo_token_"):
-        parts = token.split("_")
-        role_name = parts[2] if len(parts) > 2 else "customer"
-        user = db.query(User).filter(User.role == role_name).first()
-        if not user:
-            user = db.query(User).first()
-        if user:
-            return user
-
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = payload.get("sub")
@@ -73,6 +70,11 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     return user
 
 
+def is_staff(user: User) -> bool:
+    """Control room and admin users may see and change every train."""
+    return user.role in (RoleType.control_room, RoleType.admin)
+
+
 def require_role(*allowed_roles: str) -> Callable:
     def role_checker(current_user: User = Depends(get_current_user)) -> User:
         role_str = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
@@ -83,3 +85,6 @@ def require_role(*allowed_roles: str) -> Callable:
             )
         return current_user
     return role_checker
+
+
+require_staff = require_role("control_room", "admin")

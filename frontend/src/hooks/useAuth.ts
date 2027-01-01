@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useLayoutEffect } from 'react';
+import axios from 'axios';
 
 export interface UserState {
   token: string | null;
@@ -27,6 +28,17 @@ export const useAuth = () => {
     localStorage.removeItem('fb_name');
     setAuthState({ token: null, role: null, name: null });
   };
+
+  // The server no longer accepts this login (expired or invalid), so go back to
+  // the login page instead of leaving the user on screens that cannot load.
+  // A layout effect, so it is ready before any page sends its first request.
+  useLayoutEffect(() => {
+    const id = axios.interceptors.response.use(undefined, (err) => {
+      if (err.response?.status === 401) logout();
+      return Promise.reject(err);
+    });
+    return () => axios.interceptors.response.eject(id);
+  }, []);
 
   return {
     token: authState.token,

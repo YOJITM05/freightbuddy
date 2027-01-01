@@ -19,7 +19,6 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess }) => {
     setError(null);
 
     const emailClean = targetEmail.trim().toLowerCase();
-    const isDemo = ['customer@freightbuddy.com', 'concor@freightbuddy.com', 'control@freightbuddy.com', 'admin@freightbuddy.com'].includes(emailClean);
 
     const params = new URLSearchParams();
     params.append('username', emailClean);
@@ -33,21 +32,6 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess }) => {
       navigate('/dashboard');
     } catch (err: any) {
       console.warn("API Auth Call Error:", err);
-
-      // Fail-safe Client Fallback for Demo Accounts (if backend API is offline or returns error)
-      if (isDemo && (targetPass === 'password123' || !targetPass)) {
-        const demoProfiles: Record<string, { role: string; name: string }> = {
-          'customer@freightbuddy.com': { role: 'customer', name: 'Yojit Mehrotra (UltraTech Logistics)' },
-          'concor@freightbuddy.com': { role: 'customer', name: 'CONCOR India Freight Dispatch' },
-          'control@freightbuddy.com': { role: 'control_room', name: 'Western DFC Operations Controller' },
-          'admin@freightbuddy.com': { role: 'admin', name: 'FOIS System Administrator' }
-        };
-        const profile = demoProfiles[emailClean] || demoProfiles['customer@freightbuddy.com'];
-        const mockToken = `demo_token_${profile.role}_${Date.now()}`;
-        onLoginSuccess(mockToken, profile.role, profile.name);
-        navigate('/dashboard');
-        return;
-      }
 
       if (err.response?.status === 400 || err.response?.status === 401) {
         setError(err.response?.data?.detail || 'Invalid email or password');

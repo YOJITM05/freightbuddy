@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.auth import get_current_user
+from app.auth import get_current_user, require_staff
 from app.models import User
 from app.schemas.notification import AlertSummaryResponse, AlertItem
 from app.services import notification_service
@@ -23,7 +23,7 @@ def acknowledge_alert(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    success = notification_service.acknowledge_notification(db, alert_id)
+    success = notification_service.acknowledge_notification(db, alert_id, current_user)
     if not success:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Alert notification not found.")
     return {"status": "success", "message": "Notification acknowledged."}
@@ -41,7 +41,7 @@ def clear_all(
 @router.post("/trigger-demo", response_model=AlertItem)
 def trigger_demo(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff),
 ):
     msg = "🚨 OPERATIONAL WARNING: Rake BOXNHL/31405 delayed at Vadodara Junction due to OHE Traction Power Tripping."
     return notification_service.trigger_demo_alert(db, message=msg, severity="warning")

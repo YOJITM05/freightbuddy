@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.auth import get_current_user, require_role
+from app.auth import get_current_user, require_staff
 from app.models import User
 from app.schemas.halt import (
     HaltReasonOut,
@@ -24,13 +24,16 @@ router = APIRouter(prefix="/halts", tags=["Halt & Delay Management"])
 
 
 @router.get("/reasons", response_model=List[HaltReasonOut])
-def list_halt_reasons(db: Session = Depends(get_db)):
+def list_halt_reasons(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
     return get_halt_reasons(db)
 
 
 @router.get("/board", response_model=OperationalBoardResponse)
 def operational_board(
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff),
     db: Session = Depends(get_db)
 ):
     entries = get_operational_board(db)
@@ -48,7 +51,7 @@ def operational_board(
 @router.post("/log", response_model=LogHaltResponse, status_code=201)
 def log_halt_endpoint(
     req: LogHaltRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff),
     db: Session = Depends(get_db)
 ):
     return log_halt(
@@ -63,7 +66,7 @@ def log_halt_endpoint(
 @router.post("/resolve", response_model=HaltOut)
 def resolve_halt_endpoint(
     req: ResolveHaltRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff),
     db: Session = Depends(get_db)
 ):
     return resolve_halt(db, halt_id=req.halt_id)

@@ -9,9 +9,10 @@ import { Radio } from 'lucide-react';
 
 interface Props {
   token: string;
+  canControl: boolean;
 }
 
-export const LiveTrackingPage: React.FC<Props> = ({ token }) => {
+export const LiveTrackingPage: React.FC<Props> = ({ token, canControl }) => {
   const { markers, routes, loading, error, filterStatus, setFilterStatus, refetch } = useTrackingMap(token);
   const [isSimulating, setIsSimulating] = useState<boolean>(true);
   const [isMLModalOpen, setIsMLModalOpen] = useState<boolean>(false);
@@ -23,7 +24,7 @@ export const LiveTrackingPage: React.FC<Props> = ({ token }) => {
   // ~1.5s cadence already looks like continuous motion at 60fps.
   useEffect(() => {
     let interval: any = null;
-    if (isSimulating) {
+    if (isSimulating && canControl) {
       interval = setInterval(async () => {
         try {
           await triggerSimulationTick();
@@ -36,7 +37,7 @@ export const LiveTrackingPage: React.FC<Props> = ({ token }) => {
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [isSimulating, refetch]);
+  }, [isSimulating, canControl, refetch]);
 
   const handleInjectHalt = async () => {
     if (markers.length > 0) {
@@ -90,6 +91,7 @@ export const LiveTrackingPage: React.FC<Props> = ({ token }) => {
 
       {/* Live Telemetry Simulation Control Bar */}
       <SimulationToolbar
+        canControl={canControl}
         isRunning={isSimulating}
         onTogglePlay={() => setIsSimulating(!isSimulating)}
         onInjectHalt={handleInjectHalt}

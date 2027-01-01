@@ -47,9 +47,8 @@ export const DashboardPage: React.FC<Props> = ({ token }) => {
         setData(res.data);
       } catch (err: any) {
         console.warn("Dashboard API unavailable, using telemetry fallback:", err);
-        const roleFromToken = token.startsWith('demo_token_') ? token.split('_')[2] : 'customer';
         setData({
-          role: roleFromToken,
+          role: localStorage.getItem('fb_role') || 'customer',
           total_journeys: 3,
           delayed_count: 2,
           cards: [

@@ -2,6 +2,7 @@ import React from 'react';
 import { Play, Pause, AlertTriangle, CloudFog, Cpu, Activity } from 'lucide-react';
 
 interface SimulationToolbarProps {
+  canControl: boolean;
   isRunning: boolean;
   onTogglePlay: () => void;
   onInjectHalt: () => void;
@@ -11,6 +12,7 @@ interface SimulationToolbarProps {
 }
 
 export const SimulationToolbar: React.FC<SimulationToolbarProps> = ({
+  canControl,
   isRunning,
   onTogglePlay,
   onInjectHalt,
@@ -31,13 +33,14 @@ export const SimulationToolbar: React.FC<SimulationToolbarProps> = ({
             <span className={`w-2 h-2 rounded-full ${isRunning ? 'bg-emerald-400 animate-ping' : 'bg-amber-400'}`} />
           </div>
           <p className="text-[11px] text-slate-400 font-sans mt-0.5">
-            {isRunning ? 'Train positions & ML ETAs updating live (3s real-time sync)' : 'Simulation paused'}
+            {!canControl ? 'Train positions & ETAs refresh every 15 seconds' : isRunning ? 'Train positions & ML ETAs updating live (3s real-time sync)' : 'Simulation paused'}
           </p>
         </div>
       </div>
 
       {/* Control Action Buttons */}
       <div className="flex items-center flex-wrap gap-2.5">
+        {canControl && (<>
         {/* Play / Pause Toggle */}
         <button
           onClick={onTogglePlay}
@@ -74,6 +77,8 @@ export const SimulationToolbar: React.FC<SimulationToolbarProps> = ({
           <CloudFog className="w-3.5 h-3.5" />
           {weatherFactor > 1.0 ? 'Weather: Fog/Monsoon' : 'Weather: Clear'}
         </button>
+
+        </>)}
 
         {/* ML Model Transparency Modal Button */}
         <button
