@@ -1,10 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { Train, ShieldCheck, UserCheck, Lock } from 'lucide-react';
+import { spot } from '../ui/motion';
+import { TrainArt } from '../ui/TrainArt';
+import { Brand } from '../ui/Brand';
 
 // Local development only. Online, the test passwords are private and must be typed in.
 const LOCAL_PASSWORD = import.meta.env.DEV ? 'password123' : '';
+
+const ACCOUNTS = [
+  { email: 'customer@freightbuddy.com', label: 'Customer', note: 'Your own trains' },
+  { email: 'control@freightbuddy.com', label: 'Control room', note: 'Log and clear stops' },
+  { email: 'admin@freightbuddy.com', label: 'Admin', note: 'Everything, with reports' },
+];
 
 interface Props {
   onLoginSuccess: (token: string, role: string, name: string) => void;
@@ -12,19 +20,22 @@ interface Props {
 
 export const LoginPage: React.FC<Props> = ({ onLoginSuccess }) => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('customer@freightbuddy.com');
+  const [email, setEmail] = useState(ACCOUNTS[0].email);
   const [password, setPassword] = useState(LOCAL_PASSWORD);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    document.title = 'Sign in to FreightBuddy';
+  }, []);
 
   const performLogin = async (targetEmail: string, targetPass: string) => {
     setLoading(true);
     setError(null);
 
-    const emailClean = targetEmail.trim().toLowerCase();
-
     const params = new URLSearchParams();
-    params.append('username', emailClean);
+    params.append('username', targetEmail.trim().toLowerCase());
     params.append('password', targetPass);
 
     try {
@@ -34,14 +45,13 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess }) => {
       onLoginSuccess(res.data.access_token, res.data.role, res.data.name);
       navigate('/dashboard');
     } catch (err: any) {
-      console.warn("API Auth Call Error:", err);
-
+      console.warn('Login failed:', err);
       if (err.response?.status === 400 || err.response?.status === 401) {
-        setError(err.response?.data?.detail || 'Invalid email or password');
+        setError('That email and password do not match. Check both and try again.');
       } else if (err.response?.status) {
-        setError(`Server error (${err.response.status}). Please try again.`);
+        setError(`The server had a problem (${err.response.status}). Try again in a minute.`);
       } else {
-        setError('Backend server unreachable. Please start the FastAPI backend server (python -m uvicorn backend.main:app).');
+        setError('The server did not answer. Check your connection, then try again.');
       }
     } finally {
       setLoading(false);
@@ -62,105 +72,46 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-obsidian-950 p-4 relative overflow-hidden font-sans">
-      {/* Ambient background mesh light glows */}
-      <div className="absolute -top-40 -left-40 w-96 h-96 bg-emerald-500/15 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-sky-500/15 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-indigo-500/5 rounded-full blur-[140px] pointer-events-none" />
-
-      <div className="w-full max-w-md space-y-6 relative z-10">
-        <div className="text-center space-y-3">
-          <div className="inline-flex p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 mb-1 shadow-glow-emerald animate-pulse-glow">
-            <Train className="w-9 h-9" />
-          </div>
-          <h1 className="font-display text-3xl font-extrabold tracking-tight text-white">Freight<span className="text-emerald-400">Buddy</span></h1>
-          <p className="text-xs text-slate-400 tracking-wide font-sans max-w-xs mx-auto">
-            Indian Railways Goods Operations Intelligence &amp; Live Telemetry Sandbox
-          </p>
+    <div className="gate" onPointerMove={spot}>
+      <header className="gate__top"><Brand /></header>
+      <main className="gate__main">
+        <div className="gate__copy">
+          <h1>Know when your goods train will arrive</h1>
+          <p>Follow each train on the Western and Eastern freight corridors. See where it is, why it stopped, and the time it is now expected.</p>
         </div>
 
-        <div className="glass-panel p-8 rounded-3xl border border-slate-800/80 shadow-glass-panel space-y-6">
-          {error && (
-            <div className="p-3.5 badge-neon-rose rounded-xl text-xs text-rose-300 font-mono">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4 font-sans">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-mono font-bold uppercase tracking-wider text-slate-300">
-                Email Address
-              </label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full glass-input rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500"
-                placeholder="user@freightbuddy.com"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-xs font-mono font-bold uppercase tracking-wider text-slate-300">
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full glass-input rounded-xl px-4 py-3 text-sm text-slate-100"
-                />
-                <Lock className="w-4 h-4 text-slate-500 absolute right-3.5 top-3.5" />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3.5 rounded-xl font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 disabled:opacity-50 shadow-glow-emerald transition-all text-xs font-mono uppercase tracking-widest mt-2 active:scale-95"
-            >
-              {loading ? 'Authenticating...' : 'Sign In To Telemetry Feed'}
-            </button>
+        <section className="gate__card" aria-labelledby="signin">
+          <h2 id="signin">Sign in</h2>
+          {error && <p className="gate__error" role="alert">{error}</p>}
+          <form onSubmit={handleSubmit}>
+            <label htmlFor="email">Email</label>
+            <input id="email" type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <label htmlFor="password">Password</label>
+            <input id="password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <button type="submit" className="btn btn--amber" disabled={loading} aria-busy={loading}>{loading ? 'Signing in' : 'Sign in'}</button>
           </form>
+          <fieldset className="gate__roles">
+            <legend>{LOCAL_PASSWORD ? 'Open a demo account' : 'Pick an account, then type its password'}</legend>
+            {ACCOUNTS.map((a) => (
+              <button key={a.email} type="button" aria-pressed={email === a.email} disabled={loading} onClick={() => selectDemoRole(a.email)}>
+                <b>{a.label}</b><span>{a.note}</span>
+              </button>
+            ))}
+          </fieldset>
+        </section>
+      </main>
 
-          <div className="pt-5 border-t border-slate-800/80 space-y-3 font-sans">
-            <span className="block text-[11px] text-slate-400 font-mono font-bold uppercase tracking-wider text-center">
-              {LOCAL_PASSWORD ? 'Quick Demo Access:' : 'Pick an account, then type its password:'}
-            </span>
-            <div className="grid grid-cols-3 gap-2.5 text-xs font-medium">
-              <button
-                type="button"
-                onClick={() => selectDemoRole('customer@freightbuddy.com')}
-                className="p-3 rounded-xl glass-card text-slate-200 text-center transition-all flex flex-col items-center gap-1.5 hover:border-emerald-500/40 active:scale-95 group"
-              >
-                <UserCheck className="w-4 h-4 text-emerald-400 group-hover:scale-110 transition-transform" />
-                <span className="text-[11px] font-bold">Customer</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => selectDemoRole('control@freightbuddy.com')}
-                className="p-3 rounded-xl glass-card text-slate-200 text-center transition-all flex flex-col items-center gap-1.5 hover:border-sky-500/40 active:scale-95 group"
-              >
-                <ShieldCheck className="w-4 h-4 text-sky-400 group-hover:scale-110 transition-transform" />
-                <span className="text-[11px] font-bold">Control</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => selectDemoRole('admin@freightbuddy.com')}
-                className="p-3 rounded-xl glass-card text-slate-200 text-center transition-all flex flex-col items-center gap-1.5 hover:border-amber-500/40 active:scale-95 group"
-              >
-                <Lock className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform" />
-                <span className="text-[11px] font-bold">Admin</span>
-              </button>
-            </div>
-          </div>
+      <div className={`scene${paused ? ' is-paused' : ''}`}>
+        <div className="scene__poles" aria-hidden="true" />
+        <div className="scene__run" aria-hidden="true">
+          <TrainArt kinds={['coal', 'coal', 'tank', 'tank', 'covered', 'covered', 'hopper', 'truck', 'container', 'container']} moving={!paused} />
+        </div>
+        <div className="scene__track" aria-hidden="true" />
+        <div className="scene__foot">
+          <span>The trains shown here are sample data.</span>
+          <button type="button" aria-pressed={paused} onClick={() => setPaused(!paused)}>{paused ? 'Move train' : 'Pause train'}</button>
         </div>
       </div>
     </div>
   );
 };
-

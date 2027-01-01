@@ -46,7 +46,7 @@
 | **Database & ORM** | SQLite3 / SQLAlchemy |
 | **Machine Learning** | Scikit-Learn / NumPy / Pandas |
 | **Frontend Framework** | React 18 / TypeScript / Vite |
-| **GIS & Mapping** | Leaflet / React-Leaflet / Tailwind CSS |
+| **GIS & Mapping** | Leaflet / React-Leaflet |
 | **Testing Suite** | Pytest / FastAPI TestClient |
 
 ---
