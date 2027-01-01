@@ -26,11 +26,12 @@ export function duration(minutes: number): string {
 
 export type Tone = 'good' | 'late' | 'bad';
 
-/** One place that turns the server's status into words and a colour. */
+/** Turns the server's status into words and a colour. The server alone decides what counts as late. */
 export function describe(status: string, delayMinutes: number): { tone: Tone; label: string; stopped: boolean } {
-  const stopped = status.toLowerCase() === 'halted';
-  const tone: Tone = stopped || delayMinutes >= 120 ? 'bad' : delayMinutes > 0 ? 'late' : 'good';
-  const label = stopped ? 'Stopped' : delayMinutes > 0 ? `${duration(delayMinutes)} late` : 'On time';
+  const key = status.toLowerCase();
+  const stopped = key === 'halted', onTime = key === 'on time';
+  const tone: Tone = stopped || key === 'critical' ? 'bad' : onTime ? 'good' : 'late';
+  const label = stopped ? 'Stopped' : onTime ? 'On time' : `${duration(delayMinutes)} late`;
   return { tone, label, stopped };
 }
 

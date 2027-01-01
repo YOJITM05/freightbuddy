@@ -1,6 +1,9 @@
 from sqlalchemy.orm import Session, joinedload
 from app.models import Journey, Consignment, Halt
 
+# A train counts as late only after this many minutes. Change the limit here:
+# the train list, map, stops and reports all follow it.
+LATE_AFTER_MINUTES = 15
 CRITICAL_DELAY_MINUTES = 120
 
 
@@ -49,7 +52,7 @@ def compute_status(journey: Journey) -> str:
     delay = compute_delay_minutes(journey)
     if delay >= CRITICAL_DELAY_MINUTES:
         return "Critical"
-    return "Delayed" if delay > 0 else "On Time"
+    return "Delayed" if delay > LATE_AFTER_MINUTES else "On Time"
 
 
 def build_card(journey: Journey) -> dict:

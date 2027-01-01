@@ -16,7 +16,7 @@ from datetime import datetime, time
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.crud.dashboard import compute_status
+from app.crud.dashboard import LATE_AFTER_MINUTES, compute_status
 from app.models import Journey, Consignment, Train, Route, Halt, HaltReason
 
 CRITICAL_DELAY_MINUTES = 120
@@ -45,6 +45,7 @@ def get_kpi_summary(db: Session) -> dict:
             "average_delay_minutes": 0.0,
             "halts_logged_today": 0,
             "on_time_performance_pct": 0.0,
+            "late_after_minutes": LATE_AFTER_MINUTES,
         }
 
     # Same rule as the train list: a stopped train, or one 2 hours late, is critical.
@@ -79,6 +80,7 @@ def get_kpi_summary(db: Session) -> dict:
         "average_delay_minutes": round(avg_delay, 1),
         "halts_logged_today": halts_today,
         "on_time_performance_pct": round(on_time_pct, 1),
+        "late_after_minutes": LATE_AFTER_MINUTES,
     }
 
 
@@ -135,7 +137,7 @@ def get_corridor_performance(db: Session) -> list:
                 delta = j.predicted_eta - j.consignment.scheduled_arrival
                 delay = max(0, int(delta.total_seconds() // 60))
                 delays.append(delay)
-                if delay == 0:
+                if compute_status(j) == "On Time":
                     on_time += 1
 
         avg_delay = (sum(delays) / len(delays)) if delays else 0.0

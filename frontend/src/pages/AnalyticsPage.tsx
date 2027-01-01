@@ -31,7 +31,7 @@ const Now: React.FC<{ data: AnalyticsDashboardResponse }> = ({ data }) => {
     <>
       <dl className="figures">
         <div><dt>Trains</dt><dd><Count value={kpi.total_active_journeys} /></dd></div>
-        <div><dt>On time</dt><dd><Count value={kpi.on_time_performance_pct} suffix="%" /></dd></div>
+        <div><dt>On time, within {kpi.late_after_minutes} min</dt><dd><Count value={kpi.on_time_performance_pct} suffix="%" /></dd></div>
         <div><dt>Late</dt><dd><Count value={kpi.delayed_count} /></dd></div>
         <div><dt>Stopped or over 2 hours late</dt><dd><Count value={kpi.critical_count} /></dd></div>
         <div><dt>Average delay</dt><dd>{duration(kpi.average_delay_minutes)}</dd></div>

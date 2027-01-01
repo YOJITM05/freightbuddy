@@ -4,6 +4,7 @@
 export interface KPISummary {
   total_active_journeys: number;
   delayed_count: number;
+  late_after_minutes: number;
   critical_count: number;
   on_time_count: number;
   average_delay_minutes: number;

@@ -18,6 +18,7 @@ class KPISummary(BaseModel):
 
     total_active_journeys: int
     delayed_count: int
+    late_after_minutes: int
     critical_count: int
     on_time_count: int
     average_delay_minutes: float
