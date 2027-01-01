@@ -3,6 +3,9 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { Train, ShieldCheck, UserCheck, Lock } from 'lucide-react';
 
+// Local development only. Online, the test passwords are private and must be typed in.
+const LOCAL_PASSWORD = import.meta.env.DEV ? 'password123' : '';
+
 interface Props {
   onLoginSuccess: (token: string, role: string, name: string) => void;
 }
@@ -10,7 +13,7 @@ interface Props {
 export const LoginPage: React.FC<Props> = ({ onLoginSuccess }) => {
   const navigate = useNavigate();
   const [email, setEmail] = useState('customer@freightbuddy.com');
-  const [password, setPassword] = useState('password123');
+  const [password, setPassword] = useState(LOCAL_PASSWORD);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,8 +55,10 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess }) => {
 
   const selectDemoRole = (demoEmail: string) => {
     setEmail(demoEmail);
-    setPassword('password123');
-    performLogin(demoEmail, 'password123');
+    setPassword(LOCAL_PASSWORD);
+    setError(null);
+    if (LOCAL_PASSWORD) performLogin(demoEmail, LOCAL_PASSWORD);
+    else document.getElementById('password')?.focus();
   };
 
   return (
@@ -102,6 +107,7 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess }) => {
               </label>
               <div className="relative">
                 <input
+                  id="password"
                   type="password"
                   required
                   value={password}
@@ -123,7 +129,7 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess }) => {
 
           <div className="pt-5 border-t border-slate-800/80 space-y-3 font-sans">
             <span className="block text-[11px] text-slate-400 font-mono font-bold uppercase tracking-wider text-center">
-              Quick Demo Access:
+              {LOCAL_PASSWORD ? 'Quick Demo Access:' : 'Pick an account, then type its password:'}
             </span>
             <div className="grid grid-cols-3 gap-2.5 text-xs font-medium">
               <button

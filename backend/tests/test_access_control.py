@@ -126,3 +126,20 @@ def test_customer_cannot_acknowledge_another_customers_alert():
     with SessionLocal() as db:
         assert db.get(Alert, alert_id).is_read is False
     assert client.post(path, headers=login(OTHER_CUSTOMER)).status_code == 200
+
+
+def test_public_password_is_never_used_online(monkeypatch):
+    from app.auth import test_account_password as password_for
+
+    for name in ("CUSTOMER_PASSWORD", "STAFF_PASSWORD", "VERCEL", "VERCEL_ENV"):
+        monkeypatch.delenv(name, raising=False)
+    assert password_for(is_staff_account=True) == "password123"
+
+    monkeypatch.setenv("VERCEL", "1")
+    assert password_for(is_staff_account=True) != "password123"
+    assert password_for(is_staff_account=False) != "password123"
+
+    monkeypatch.setenv("STAFF_PASSWORD", "staff-private")
+    monkeypatch.setenv("CUSTOMER_PASSWORD", "customer-private")
+    assert password_for(is_staff_account=True) == "staff-private"
+    assert password_for(is_staff_account=False) == "customer-private"

@@ -33,6 +33,22 @@ def hash_password(password: str) -> str:
     return hashed.decode('utf-8')
 
 
+def test_account_password(is_staff_account: bool) -> str:
+    """
+    Password for the built-in test accounts, from CUSTOMER_PASSWORD or STAFF_PASSWORD.
+    Without the setting, a local run uses "password123". An online deployment gets a
+    random password instead, so nobody can log in until a private one is set.
+    """
+    name = "STAFF_PASSWORD" if is_staff_account else "CUSTOMER_PASSWORD"
+    password = (os.getenv(name) or "").strip()
+    if password:
+        return password
+    if os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
+        print(f"[AUTH WARNING]: {name} is not set. Its test accounts cannot log in.")
+        return secrets.token_hex(32)
+    return "password123"
+
+
 def verify_password(plain: str, hashed: str) -> bool:
     """Verifies plain text password against stored bcrypt hash."""
     try:
