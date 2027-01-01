@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Dialog } from '../ui/Dialog';
-import { clock, corridor, describe } from '../lib/format';
+import { both, clock, corridor, describe } from '../lib/format';
 import type { DashboardCard } from '../pages/DashboardPage';
 
 /** Everything known about one train, printed like a slip at a goods office. */
@@ -16,6 +16,7 @@ export const ArrivalSlip: React.FC<{ train: DashboardCard; onClose: () => void }
     ['Engine', train.loco_type || 'Not known'],
   ];
   if (train.halt_reason) lines.push(['Stopped for', train.halt_reason]);
+  if (train.eta_low && train.eta_high) lines.push(['Between', both(train.eta_low, train.eta_high), typeof train.late_chance === 'number' ? `${Math.round(train.late_chance)}% chance of being late` : undefined]);
   return (
     <Dialog label={`Arrival slip for ${train.rake_number}`} onClose={onClose} className="dialog--slip">
       <div className="slot" aria-hidden="true" />

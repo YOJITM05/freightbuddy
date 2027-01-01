@@ -24,6 +24,13 @@ export function duration(minutes: number): string {
   return rest ? `${h} h ${rest} min` : `${h} h`;
 }
 
+/** "2:46 am and 5:50 am, tomorrow": the day is said once when both share it. */
+export const both = (a: string, b: string) => {
+  const [first, ...day] = clock(a).split(', ');
+  const second = clock(b);
+  return `${day.join(', ') === second.split(', ').slice(1).join(', ') ? first : clock(a)} and ${second}`;
+};
+
 export type Tone = 'good' | 'late' | 'bad';
 
 /** Turns the server's status into words and a colour. The server alone decides what counts as late. */

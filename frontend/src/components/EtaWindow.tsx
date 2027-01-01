@@ -1,5 +1,5 @@
 import React from 'react';
-import { clock } from '../lib/format';
+import { both } from '../lib/format';
 
 /** What the arrival model adds to a train. Any of it can be missing. */
 export interface EtaExtras {
@@ -15,7 +15,7 @@ export const EtaWindow: React.FC<{ train: EtaExtras }> = ({ train }) => {
   const reasons = (train.eta_reasons ?? []).filter((r) => Math.round(r.minutes) !== 0).sort((a, b) => Math.abs(b.minutes) - Math.abs(a.minutes)).slice(0, 3);
   return (
     <div className="window">
-      <p><span>Likely between</span><b>{clock(train.eta_low)} and {clock(train.eta_high)}</b></p>
+      <p><span>Likely between</span><b>{both(train.eta_low, train.eta_high)}</b></p>
       {typeof train.late_chance === 'number' && (
         <p><span>Chance of being late</span><b>{Math.round(train.late_chance)}%</b><i style={{ '--w': train.late_chance / 100 } as React.CSSProperties} /></p>
       )}

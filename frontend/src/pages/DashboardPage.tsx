@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { useTrackingMap } from '../hooks/useTrackingMap';
 import { CorridorStrip } from '../components/CorridorStrip';
+import type { EtaExtras } from '../components/EtaWindow';
 import { ArrivalSlip } from '../components/ArrivalSlip';
 import { RestartDemo } from '../components/RestartDemo';
 import { Band, Loading, Problem } from '../ui/Band';
@@ -11,7 +12,7 @@ import { Choices, Count, spot } from '../ui/motion';
 import { TrainArt, wagonKind } from '../ui/TrainArt';
 import { clock, describe } from '../lib/format';
 
-export interface DashboardCard {
+export interface DashboardCard extends EtaExtras {
   journey_id: number;
   rake_number: string;
   loco_type?: string;
