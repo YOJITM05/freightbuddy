@@ -40,74 +40,15 @@ export const DashboardPage: React.FC<Props> = ({ token }) => {
 
   useEffect(() => {
     const fetchDashboard = async () => {
+      setError(null);
       try {
         const res = await axios.get<DashboardData>('/api/dashboard', {
           headers: { Authorization: `Bearer ${token}` }
         });
         setData(res.data);
       } catch (err: any) {
-        console.warn("Dashboard API unavailable, using telemetry fallback:", err);
-        setData({
-          role: localStorage.getItem('fb_role') || 'customer',
-          total_journeys: 3,
-          delayed_count: 2,
-          cards: [
-            {
-              journey_id: 1,
-              rake_number: "BCNA/28109",
-              loco_type: "WAG-7 Heavy Freight (#27450)",
-              wagon_type: "42 BCNA Covered Cement Rake",
-              commodity: "Portland Cement",
-              shipper_name: "UltraTech Cement Ltd. (Gujarat Works)",
-              origin_yard: "Vadodara Bulk Terminal Yard",
-              destination_yard: "Rewari Goods Shed",
-              route_name: "Western DFC",
-              current_station: "BRC (Vadodara)",
-              status: "Delayed",
-              halt_reason: "Crew Changeover & Loco Inspection",
-              progress_pct: 38.5,
-              scheduled_arrival: new Date(Date.now() + 4 * 3600000).toISOString(),
-              predicted_eta: new Date(Date.now() + 5.25 * 3600000).toISOString(),
-              delay_minutes: 75
-            },
-            {
-              journey_id: 2,
-              rake_number: "BLCA/60012",
-              loco_type: "WAG-12B High-Horsepower Elec (#60012)",
-              wagon_type: "90 BLCA Double-Stack Container Rake",
-              commodity: "CONCOR EXIM Containers",
-              shipper_name: "CONCOR Container Freight Express",
-              origin_yard: "JNPT Gateway Terminal Yard",
-              destination_yard: "Dadri ICD Freight Terminal",
-              route_name: "Western DFC",
-              current_station: "RE (Rewari)",
-              status: "In Transit",
-              halt_reason: null,
-              progress_pct: 82.0,
-              scheduled_arrival: new Date(Date.now() + 2 * 3600000).toISOString(),
-              predicted_eta: new Date(Date.now() + 1.75 * 3600000).toISOString(),
-              delay_minutes: 0
-            },
-            {
-              journey_id: 3,
-              rake_number: "BOXNHL/31405",
-              loco_type: "WAG-9H Twin (#31405/#31406)",
-              wagon_type: "59 BOXNHL Open Coal Rake",
-              commodity: "Thermal Coal",
-              shipper_name: "NTPC Power Grid Energy Corp",
-              origin_yard: "Pt. Deen Dayal Upadhyaya Yard (DDU)",
-              destination_yard: "NTPC Dadri Thermal Power Plant Yard",
-              route_name: "Eastern DFC",
-              current_station: "CNB (Kanpur)",
-              status: "Critical",
-              halt_reason: "Yard Bottleneck & Congestion at Freight Marshalling Yard",
-              progress_pct: 48.2,
-              scheduled_arrival: new Date(Date.now() + 5 * 3600000).toISOString(),
-              predicted_eta: new Date(Date.now() + 7.8 * 3600000).toISOString(),
-              delay_minutes: 168
-            }
-          ]
-        });
+        console.error('Dashboard request failed:', err);
+        setError('Train data could not be loaded. Please refresh the page in a minute.');
       } finally {
         setLoading(false);
       }
@@ -142,8 +83,8 @@ export const DashboardPage: React.FC<Props> = ({ token }) => {
 
       {/* Overview Stat Cards */}
       {(() => {
-        const onTimeCount = data.cards.filter((c) => c.status === 'In Transit' || c.delay_minutes === 0).length;
-        const delayedCount = data.cards.filter((c) => c.status !== 'In Transit' || c.delay_minutes > 0).length;
+        const delayedCount = data.delayed_count;
+        const onTimeCount = data.total_journeys - delayedCount;
 
         return (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
