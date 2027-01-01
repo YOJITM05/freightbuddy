@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session, joinedload
 from typing import List
 from app.models import Journey, Consignment, User, Halt
 from app.crud.dashboard import compute_delay_minutes, compute_status, get_journeys_for_customer, get_all_active_journeys
+from app.services.arrival_service import window_fields
 from app.schemas.tracking import LiveMapMarker, StationPoint, RoutePath
 
 COLOR_MAP = {
@@ -80,6 +81,7 @@ def build_map_marker(journey: Journey) -> LiveMapMarker:
         progress_pct=journey.progress_pct,
         predicted_eta=journey.predicted_eta,
         delay_minutes=delay_mins,
-        active_halt_reason=halt_reason
+        active_halt_reason=halt_reason,
+        **window_fields(journey)
     )
 

@@ -1,0 +1,99 @@
+{
+  "model": "Gradient-boosted trees predicting a range (scikit-learn)",
+  "data": "12,000 computer-made trips",
+  "simulated": true,
+  "rows": {
+    "learn": 57137,
+    "adjust": 12264,
+    "test": 12305
+  },
+  "test": {
+    "typical_miss_min": 31.9,
+    "average_miss_min": 54.6,
+    "inside_window_pct": 80.0,
+    "average_window_min": 164
+  },
+  "simple_guesses": {
+    "No more delay from here": 62.6,
+    "The usual extra delay": 62.5,
+    "A straight-line formula": 60.8
+  },
+  "better_than_best_guess_pct": 10,
+  "late_chance_check": [
+    {
+      "said_pct": 8,
+      "happened_pct": 8
+    },
+    {
+      "said_pct": 29,
+      "happened_pct": 29
+    },
+    {
+      "said_pct": 49,
+      "happened_pct": 49
+    },
+    {
+      "said_pct": 69,
+      "happened_pct": 67
+    },
+    {
+      "said_pct": 98,
+      "happened_pct": 97
+    }
+  ],
+  "by_distance": [
+    {
+      "from_km": 0,
+      "to_km": 200,
+      "typical_miss_min": 10.6,
+      "average_miss_min": 24.9,
+      "inside_window_pct": 81.3,
+      "average_window_min": 71
+    },
+    {
+      "from_km": 200,
+      "to_km": 500,
+      "typical_miss_min": 35.8,
+      "average_miss_min": 52.8,
+      "inside_window_pct": 80.2,
+      "average_window_min": 162
+    },
+    {
+      "from_km": 500,
+      "to_km": 1000,
+      "typical_miss_min": 58.6,
+      "average_miss_min": 79.9,
+      "inside_window_pct": 79.2,
+      "average_window_min": 242
+    },
+    {
+      "from_km": 1000,
+      "to_km": 5000,
+      "typical_miss_min": 82.6,
+      "average_miss_min": 109.1,
+      "inside_window_pct": 75.4,
+      "average_window_min": 321
+    }
+  ],
+  "influence": {
+    "bad_weather": 0.364,
+    "distance_left_km": 0.318,
+    "speed_kmh": 0.115,
+    "engine_hp": 0.092,
+    "load_tonnes": 0.029,
+    "stop_kind": 0.028,
+    "corridor_east": 0.018,
+    "busy_track": 0.016,
+    "stopped_for_min": 0.012,
+    "hour": 0.007,
+    "late_now_min": 0.001,
+    "is_stopped": 0.0,
+    "month": 0.0
+  },
+  "harder_railway": {
+    "typical_miss_min": 67.7,
+    "average_miss_min": 128.6,
+    "inside_window_pct": 60.6,
+    "average_window_min": 169
+  }
+}

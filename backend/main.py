@@ -10,20 +10,15 @@ from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
 from app.seed_data import auto_seed_if_empty
-from app.ml.eta_predictor import get_model_and_metadata
-from app.routers import auth, dashboard, tracking, halts, analytics, notifications, simulation
+from app.ml.arrival_model import get_model
+from app.routers import arrivals, auth, dashboard, tracking, halts, analytics, notifications, simulation
 
 # Create database tables & seed if missing
 Base.metadata.create_all(bind=engine)
 auto_seed_if_empty()
 
-# Ensure ML model is trained and loaded into RAM at startup
-# This prevents cold-start latency on Vercel serverless deployments
-try:
-    _ = get_model_and_metadata()
-    print("[STARTUP] ML model loaded successfully into RAM.")
-except Exception as e:
-    print(f"[STARTUP] ML model init warning: {e}. Model will be trained on first inference.")
+# Load the arrival model now, so the first visitor does not wait for it
+get_model()
 
 app = FastAPI(
     title="FreightBuddy API",
@@ -51,6 +46,7 @@ api_router.include_router(halts.router)
 api_router.include_router(analytics.router)
 api_router.include_router(notifications.router)
 api_router.include_router(simulation.router)
+api_router.include_router(arrivals.router)
 
 app.include_router(auth.router)
 app.include_router(dashboard.router)
@@ -59,6 +55,7 @@ app.include_router(halts.router)
 app.include_router(analytics.router)
 app.include_router(notifications.router)
 app.include_router(simulation.router)
+app.include_router(arrivals.router)
 app.include_router(api_router)
 
 

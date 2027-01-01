@@ -85,10 +85,11 @@ def export_powerbi_dataset(
 ):
     from fastapi.responses import Response
     from app.models import Journey, Halt, HaltReason
+    from app.services.arrival_service import add_windows
     from csv import writer
     import io
 
-    journeys = db.query(Journey).all()
+    journeys = add_windows(db, db.query(Journey).all())
 
     # Build a lookup: journey_id -> halt_reason_category
     # (active halt's reason category, or "None" if no active halt)

@@ -2,8 +2,10 @@ from datetime import datetime
 from typing import Optional, List
 from pydantic import BaseModel
 
+from app.schemas.arrival import ArrivalWindow
 
-class DashboardCard(BaseModel):
+
+class DashboardCard(ArrivalWindow):
     journey_id: int
     rake_number: str
     loco_type: Optional[str] = None

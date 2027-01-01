@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.crud.dashboard import LATE_AFTER_MINUTES, compute_status
 from app.models import Journey, Consignment, Train, Route, Halt, HaltReason
+from app.services.arrival_service import add_windows
 
 CRITICAL_DELAY_MINUTES = 120
 ACTIVE_STATUSES = ("On Time", "Delayed", "Critical", "Halted")
@@ -29,11 +30,11 @@ def get_kpi_summary(db: Session) -> dict:
     total active journeys, delayed count, average delay, halts logged
     today, and overall on-time performance percentage.
     """
-    journeys = (
+    journeys = add_windows(db, (
         db.query(Journey)
         .join(Consignment, Journey.consignment_id == Consignment.id)
         .all()
-    )
+    ))
 
     total = len(journeys)
     if total == 0:
@@ -127,7 +128,7 @@ def get_corridor_performance(db: Session) -> list:
     results = []
 
     for r in routes:
-        journeys = db.query(Journey).filter(Journey.route_id == r.id).all()
+        journeys = add_windows(db, db.query(Journey).filter(Journey.route_id == r.id).all())
         count = len(journeys)
         delays = []
         on_time = 0

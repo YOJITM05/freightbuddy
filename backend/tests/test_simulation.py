@@ -33,16 +33,6 @@ def test_advance_simulation_tick():
     assert "ml_predicted_delay_min" in first
 
 
-def test_ml_metrics_transparency():
-    token = get_token_for_user()
-    response = client.get("/simulation/ml-metrics", headers={"Authorization": f"Bearer {token}"})
-    assert response.status_code == 200
-    data = response.json()
-    assert "model_type" in data or "algorithm" in data
-    assert "metrics" in data
-    assert "r2_score" in data["metrics"]
-
-
 def test_live_tracking_map_7_trains():
     token = get_token_for_user()
     response = client.get("/tracking/map", headers={"Authorization": f"Bearer {token}"})

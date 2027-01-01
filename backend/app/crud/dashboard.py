@@ -7,8 +7,13 @@ LATE_AFTER_MINUTES = 15
 CRITICAL_DELAY_MINUTES = 120
 
 
+def _with_windows(db: Session, journeys: list) -> list:
+    from app.services.arrival_service import add_windows  # imported here: that module uses the limits above
+    return add_windows(db, journeys)
+
+
 def get_journeys_for_customer(db: Session, customer_id: int):
-    return (
+    return _with_windows(db, 
         db.query(Journey)
         .join(Consignment, Journey.consignment_id == Consignment.id)
         .filter(Consignment.customer_id == customer_id)
@@ -24,7 +29,7 @@ def get_journeys_for_customer(db: Session, customer_id: int):
 
 
 def get_all_active_journeys(db: Session):
-    return (
+    return _with_windows(db, 
         db.query(Journey)
         .filter(Journey.status != "completed")
         .options(
@@ -56,6 +61,7 @@ def compute_status(journey: Journey) -> str:
 
 
 def build_card(journey: Journey) -> dict:
+    from app.services.arrival_service import window_fields
     halt_reason = None
     active = journey.active_halt
     status_val = journey.status.value if hasattr(journey.status, "value") else str(journey.status)
@@ -82,4 +88,5 @@ def build_card(journey: Journey) -> dict:
         "scheduled_arrival": consignment.scheduled_arrival if consignment else journey.predicted_eta,
         "predicted_eta": journey.predicted_eta,
         "delay_minutes": compute_delay_minutes(journey),
+        **window_fields(journey),
     }

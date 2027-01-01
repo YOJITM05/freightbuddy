@@ -2,6 +2,8 @@ from datetime import datetime
 from typing import Optional, List
 from pydantic import BaseModel
 
+from app.schemas.arrival import ArrivalWindow
+
 
 class StationPoint(BaseModel):
     code: str
@@ -37,7 +39,7 @@ class TrackingCardOut(BaseModel):
     delay_badge: DelayBadge
 
 
-class LiveMapMarker(BaseModel):
+class LiveMapMarker(ArrivalWindow):
     journey_id: int
     rake_number: str
     commodity: str
